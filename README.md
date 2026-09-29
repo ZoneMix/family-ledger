@@ -150,7 +150,9 @@ claude    # Start Claude Code — reads CLAUDE.md automatically
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+GPL-3.0-only — see [LICENSE](LICENSE).
+
+Copyright (c) 2026 ZoneMix.
 
 ## Contributing
 

@@ -2,7 +2,7 @@
   "name": "family-ledger",
   "version": "1.0.0",
   "description": "A friendly self-hosted family dashboard for Actual Budget",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "type": "module",
   "main": "server.js",
   "scripts": {
