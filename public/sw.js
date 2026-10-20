@@ -1,5 +1,5 @@
 /* Service worker for The Family Ledger */
-const CACHE = 'family-ledger-v1';
+const CACHE = 'family-ledger-v2';
 const PRECACHE = [
   '/icons/icon.svg',
   '/manifest.json',
@@ -34,16 +34,20 @@ self.addEventListener('fetch', (event) => {
   const isAppShell = /\.(html|css|js|json)$/i.test(url.pathname) || url.pathname === '/';
 
   if (isAppShell) {
+    // The page URL carries ?month=YYYY-MM (month picker). Store a page under
+    // its path alone so months do not pile up as separate copies, and match
+    // offline navigations ignoring the query.
+    const isPage = request.mode === 'navigate';
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+            caches.open(CACHE).then((cache) => cache.put(isPage ? url.pathname : request, copy));
           }
           return response;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.match(isPage ? url.pathname : request, isPage ? { ignoreSearch: true } : undefined))
     );
     return;
   }

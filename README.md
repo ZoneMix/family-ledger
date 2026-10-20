@@ -15,7 +15,7 @@ It's not a replacement for Actual. It reads (and lightly edits) the same budget 
 ## Features
 
 - **Month-at-a-glance hero** — a plain-language pacing message ("running a little hot this month") instead of a wall of numbers
-- **Envelope / category view** — every budget group and category, budgeted vs. spent vs. remaining
+- **Envelope / category view** — every budget group and category, budgeted vs. spent vs. remaining, with a month picker to step back through past months or ahead to future budgets
 - **Recent entries** — the latest transactions, with tap-to-recategorize and a split-transaction modal for the ones that need it
 - **Accounts** — a simple balance sheet across checking, savings, and cards
 - **Goals** *(optional)* — savings or debt-payoff cards, configured per household

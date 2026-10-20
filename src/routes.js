@@ -1,13 +1,16 @@
 // src/routes.js — the Express app: static PWA serving, the templated
 // manifest, the optional password-gate login flow, and the core budget/
 // health/sync endpoints. Transaction mutation endpoints live in
-// transactions-routes.js.
+// transactions-routes.js; the month picker's endpoint in budget-month.js.
 
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createAuthGate, createLoginLimiter, sessionToken, safeEqual, SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS } from './auth.js';
 import { createTransactionsRouter } from './transactions-routes.js';
+import { api } from './actual.js';
+import { currentMonth } from './refresh.js';
+import { registerBudgetMonth } from './budget-month.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -88,6 +91,13 @@ export function createApp({ config, refreshEngine, bankSyncEngine, log }) {
     }
     res.set('Cache-Control', 'public, max-age=60');
     res.json(cache);
+  });
+
+  // Month picker: GET /api/budget/month?month=YYYY-MM (read-only).
+  registerBudgetMonth(app, {
+    api, log,
+    currentMonth: () => currentMonth(config.tz),
+    isReady: () => !!refreshEngine.getCache(),
   });
 
   app.get('/api/health', (req, res) => {

@@ -6,6 +6,7 @@
 
 import { api, getAccountBalances, findCategory, getRecentTransactions } from './actual.js';
 import { buildNetworth, buildGoals } from './networth.js';
+import { monthBounds, monthTotals, visibleCategoryGroups } from './budget-month.js';
 
 const RECENT_FETCH_LIMIT = 40;
 const RECENT_DISPLAY_LIMIT = 20;
@@ -53,36 +54,9 @@ export function mapTransaction(t) {
   };
 }
 
-// Strip hidden and income groups for the "Where It's Going" spending
-// display — income categories shouldn't appear there. Amounts are
-// normalized to positive; `balance` stays signed (negative = overspent).
-function buildVisibleGroups(budgetMonth) {
-  const pos = (v) => Math.abs(v || 0);
-  const signed = (v) => v || 0;
-  return (budgetMonth.categoryGroups || [])
-    .filter(g => !g.hidden && !g.is_income)
-    .filter(g => (g.categories || []).some(c => !c.hidden))
-    .map(g => ({
-      id: g.id,
-      name: g.name,
-      budgeted: pos(g.budgeted),
-      spent: pos(g.spent),
-      balance: signed(g.balance),
-      categories: (g.categories || [])
-        .filter(c => !c.hidden)
-        .map(c => ({
-          id: c.id,
-          name: c.name,
-          budgeted: pos(c.budgeted),
-          spent: pos(c.spent),
-          balance: signed(c.balance),
-        })),
-    }));
-}
-
 // Flat dropdown options for the inline category picker — INCLUDES income
 // groups (so a transaction can be recategorized as "Income") unlike
-// buildVisibleGroups above.
+// visibleCategoryGroups (src/budget-month.js).
 function buildDropdownGroups(budgetMonth) {
   return (budgetMonth.categoryGroups || [])
     .filter(g => !g.hidden)
@@ -175,23 +149,28 @@ export function createRefreshEngine({ config, log }) {
       const recent = await getRecentTransactions(RECENT_FETCH_LIMIT);
       const recentFiltered = recent.filter(t => !t.is_child).slice(0, RECENT_DISPLAY_LIMIT);
 
-      const visibleGroups = buildVisibleGroups(budgetMonth);
+      // Shared with GET /api/budget/month so both endpoints agree.
+      const visibleGroups = visibleCategoryGroups(budgetMonth.categoryGroups);
       const dropdownGroups = buildDropdownGroups(budgetMonth);
 
-      const totals = {
-        budgeted: Math.abs(budgetMonth.totalBudgeted || 0),
-        spent: Math.abs(budgetMonth.totalSpent || 0),
-        income: Math.abs(budgetMonth.totalIncome || 0),
-        toBudget: budgetMonth.toBudget || 0, // can legitimately be negative
-      };
       const baseSplitEnabled = config.app.baseCategories.length > 0;
-      if (baseSplitEnabled) {
-        const split = splitBaseDiscretionary(visibleGroups, config.app.baseCategories);
-        totals.base = split.base;
-        totals.discretionary = split.discretionary;
-      } else {
-        totals.base = null;
-        totals.discretionary = null;
+      const split = baseSplitEnabled
+        ? splitBaseDiscretionary(visibleGroups, config.app.baseCategories)
+        : { base: null, discretionary: null };
+      const totals = {
+        ...monthTotals(budgetMonth),
+        base: split.base,
+        discretionary: split.discretionary,
+      };
+
+      // Month picker bounds: the months Actual can serve (past and future).
+      // Non-fatal: without them the picker steps month by month and the
+      // server answers 404 past either end.
+      let budgetBounds = null;
+      try {
+        budgetBounds = monthBounds(await api.getBudgetMonths());
+      } catch (err) {
+        log('budget bounds failed (non-fatal):', err.message);
       }
 
       const incomePrediction = await buildIncomePrediction({ findCat, month, log });
@@ -224,6 +203,8 @@ export function createRefreshEngine({ config, log }) {
         },
         totals,
         categoryGroups: visibleGroups,
+        // First and last month the month picker can show ({ first, last } or null).
+        budgetBounds,
         accounts: accountsRaw
           .filter(a => !a.closed)
           .map(a => ({ id: a.id, name: a.name, offbudget: a.offbudget, balance: accountBalances[a.id] || 0 })),

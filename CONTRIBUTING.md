@@ -41,7 +41,8 @@ There's no build step for the frontend — `public/js/*.js` are loaded as native
 
 Every PR runs:
 
-- `node --check` against `server.js`, `src/*.js`, `scripts/seed-demo.js`, and `scripts/dev/css-audit.mjs` (syntax validation — there's no test suite yet)
+- `node --check` against `server.js`, `src/*.js`, `scripts/seed-demo.js`, `scripts/dev/css-audit.mjs`, and `public/js/month-*.js` (syntax validation)
+- `npm test` (`node --test` suites in `test/` for the pure modules; no `npm install` needed)
 - `node scripts/dev/css-audit.mjs` (fails if `styles.css` has a selector nothing in `public/` actually uses)
 - `shellcheck` against `setup.sh`, `update.sh`, `backup.sh`, `seed-demo.sh`
 - `docker build .` (the image has to build cleanly; nothing is pushed)

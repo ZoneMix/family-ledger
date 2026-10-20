@@ -978,6 +978,167 @@ button.section__eyebrow--toggle.is-expanded {
   font-style: italic;
 }
 
+/* ─── Month picker (js/month-picker.js) ──────────────────────
+   Prev / next / jump for "Where It's Going", then the month's
+   Budgeted, Spent and To Budget. To Budget states its condition
+   in words and a sign; color only repeats it. */
+
+.month-picker {
+  margin: -0.5rem 0 1rem;
+  text-align: center;
+}
+
+.month-picker__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.month-picker__label {
+  margin: 0;
+  font-family: 'Fraunces', serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.month-picker__label:focus {
+  outline: none;
+}
+
+.month-picker__step,
+.month-picker__jump {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.85rem;
+  background: transparent;
+  border: 1px solid var(--rule-light);
+  border-radius: 6px;
+  font-family: 'Figtree', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+  -webkit-tap-highlight-color: rgba(184, 71, 46, 0.1);
+}
+
+.month-picker__step:hover,
+.month-picker__jump:hover {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+.month-picker__step:focus-visible,
+.month-picker__jump:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+.month-picker__step[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: not-allowed;
+  color: var(--ink-soft);
+  border-color: var(--rule-light);
+}
+
+.month-picker__note {
+  margin: 0.3rem 0 0;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.month-picker__jump {
+  margin-top: 0.6rem;
+  border-style: dashed;
+  border-color: var(--rule);
+}
+
+.month-picker__jump[hidden] {
+  display: none;
+}
+
+.month-picker__message {
+  padding: 1rem 0;
+  text-align: center;
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* Read by screen readers only (role="status" in js/month-picker.js). */
+.month-picker__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.month-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule-light);
+  border-bottom: 1px solid var(--rule-light);
+  text-align: center;
+}
+
+.month-summary:empty {
+  display: none;
+}
+
+.month-summary__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.month-summary__label,
+.month-summary__status {
+  font-family: 'Figtree', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.month-summary__status {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.month-summary__value {
+  font-family: 'Fraunces', serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.month-summary__stat--over .month-summary__value,
+.month-summary__stat--over .month-summary__status {
+  color: var(--wine);
+}
+
+.month-summary__stat--left .month-summary__value {
+  color: var(--forest);
+}
+
 /* ─── Ledger ──────────────────────────────────────────────── */
 
 .ledger {

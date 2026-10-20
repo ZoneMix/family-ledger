@@ -15,6 +15,7 @@ import {
   renderReport, loadReport, renderBankSyncStatus,
 } from './sections.js';
 import { renderLedger, toggleLedgerExpand, wireSplitModal } from './ledger.js';
+import { renderMonthSection } from './month-picker.js';
 
 let refreshTimer = null;
 let retryTimer   = null;
@@ -53,6 +54,16 @@ async function fetchBudget() {
 }
 
 // ── Rendering ──────────────────────────────────────────────
+// Category groups for the picked month (current by default) with the
+// month's Budgeted / Spent / To Budget. The month picker re-runs this on
+// its own (a click, a fetched month), always with the latest payload.
+function renderMonth(data) {
+  renderMonthSection({
+    data, fmt, renderGroups,
+    rerender: () => { if (state.lastData) renderMonth(state.lastData); },
+  });
+}
+
 export function render(data) {
   // If the user is mid-interaction (OS category picker open, split modal
   // up), defer the render — replacing the DOM now would orphan-dismiss
@@ -127,7 +138,7 @@ export function render(data) {
   renderGoals(data.goals);
   renderNetworth(data.networth);
   renderAccounts(data.accounts);
-  renderGroups(data.categoryGroups);
+  renderMonth(data);
 
   // Recent ledger entries (with inline category editing). If expanded to
   // full-month view, render the cached expanded dataset instead.

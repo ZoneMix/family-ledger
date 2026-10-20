@@ -19,7 +19,8 @@ node scripts/dev/css-audit.mjs   # Fails if styles.css has selectors unused by a
 ```bash
 npm install              # Install dependencies
 npm start                # Start the dashboard (node server.js)
-node --check <file>      # Syntax-check a single JS file (no test suite; used in CI)
+npm test                 # Unit tests (node --test test/*.test.js, no deps; used in CI)
+node --check <file>      # Syntax-check a single JS file (used in CI)
 
 # Docker (the real way this runs)
 ./setup.sh                            # first-time: brings up actual-server, dashboard, prompts for .env
@@ -40,17 +41,20 @@ src/
   bank-sync.js                # periodic bank-connector sync, independent timer from refresh
   auth.js                     # optional DASHBOARD_PASSWORD cookie gate (HMAC token, no session store)
   routes.js                   # Express app: static PWA, manifest, login, /api/budget, /api/health, /api/refresh, /api/sync
+  budget-month.js             # GET /api/budget/month (month picker) + the group/totals normalization refresh.js shares
   transactions-routes.js      # /api/transactions/month, inline category PATCH, transaction split
   networth.js                 # net worth snapshotting (state/networth-snapshots.json) + goal-card funding
 public/
   index.html, login.html, styles.css, sw.js
   js/{util,state,chart,sections,ledger,main}.js  # ES modules, no bundler — loaded directly by the browser
+  js/month-{nav,picker}.js    # month picker: pure month math (unit-tested) + the "Where It's Going" picker UI
 scripts/
   seed-demo.js                # deterministic (seeded PRNG) fake budget for trying the app
   dev/css-audit.mjs           # dead-CSS check, wired into CI
+test/                         # node --test suites for the pure modules (no npm install needed)
 ```
 
-`server.js` wires everything; each `src/*.js` file owns one concern. The frontend polls `GET /api/budget` every 30s and re-renders from that one payload — there's no other API surface it depends on for read paths.
+`server.js` wires everything; each `src/*.js` file owns one concern. The frontend polls `GET /api/budget` every 30s and re-renders from that one payload. The one other read path is the month picker: when a month other than the current one is picked (kept in `?month=YYYY-MM`), "Where It's Going" fetches `GET /api/budget/month?month=YYYY-MM` (`{ month, currentMonth, bounds, totals, categoryGroups }`, cents, same normalization as `/api/budget`; 400 malformed, 404 outside `budgetBounds`).
 
 ## Key Files
 
@@ -62,7 +66,7 @@ scripts/
 
 ## `/api/budget` payload (cache shape)
 
-`month, dayOfMonth, daysInMonth, year, monthNum, updatedAt, app{title,currency,locale,baseSplitEnabled,hiddenPayees}, totals{budgeted,spent,income,toBudget,base,discretionary}, categoryGroups, accounts, recentTransactions, categoryOptions, incomePrediction, networth, goals, bankSync`
+`month, dayOfMonth, daysInMonth, year, monthNum, updatedAt, app{title,currency,locale,baseSplitEnabled,hiddenPayees}, totals{budgeted,spent,income,toBudget,base,discretionary}, categoryGroups, budgetBounds{first,last}|null, accounts, recentTransactions, categoryOptions, incomePrediction, networth, goals, bankSync`
 
 **Units convention:** everything is **integer cents** (`totals`, `categoryGroups`, `accounts`, `recentTransactions`) **except** `networth` and `goals`, which are **dollars** (floats). This split exists because networth/goals do their own rounding in `src/networth.js` — don't "fix" it into cents.
 
