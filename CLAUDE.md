@@ -63,7 +63,7 @@ scripts/
 
 ## `/api/budget` payload (cache shape)
 
-`month, dayOfMonth, daysInMonth, year, monthNum, updatedAt, app{title,currency,locale,baseSplitEnabled,hiddenPayees}, totals{budgeted,spent,income,toBudget,base,discretionary}, categoryGroups, accounts, recentTransactions, categoryOptions, incomePrediction, networth, goals, bankSync`
+`month, dayOfMonth, daysInMonth, year, monthNum, updatedAt, app{title,currency,locale,baseSplitEnabled,hiddenPayees,readOnly}, totals{budgeted,spent,income,toBudget,base,discretionary}, categoryGroups, accounts, recentTransactions, categoryOptions, incomePrediction, networth, goals, bankSync`
 
 **Units convention:** everything is **integer cents** (`totals`, `categoryGroups`, `accounts`, `recentTransactions`) **except** `networth` and `goals`, which are **dollars** (floats). This split exists because networth/goals do their own rounding in `src/networth.js` — don't "fix" it into cents.
 
