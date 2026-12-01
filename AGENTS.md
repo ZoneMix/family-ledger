@@ -1,6 +1,6 @@
 # The Family Ledger Agent Guide
 
-Self-hosted family budget PWA sitting in front of Actual Budget (`Node 22 + Express + @actual-app/api`, vanilla ES-module frontend with zero build step). Public MIT repository (`ZoneMix/family-ledger`).
+Self-hosted family budget PWA sitting in front of Actual Budget (`Node 22 + Express + @actual-app/api`, vanilla ES-module frontend with zero build step). Public GPL-3.0-only repository (`ZoneMix/family-ledger`).
 
 ## Context Pointers
 
@@ -14,7 +14,7 @@ Self-hosted family budget PWA sitting in front of Actual Budget (`Node 22 + Expr
 - **Version lockstep**: `actualbudget/actual-server` in `docker-compose.yml` and `@actual-app/api` in `package.json` are a tested pair; upgrade both together (`docs/UPGRADING.md`).
 - **Mixed units convention**: Everything in `/api/budget` is integer cents (`totals`, `categoryGroups`, `accounts`, `recentTransactions`) EXCEPT `networth` and `goals`, which are dollar floats due to rounding in `src/networth.js`. Preserve that contract.
 - **Optional panels degrade cleanly**: When `config.json`, `goals.json`, or `networth.json` is absent, hide the corresponding UI panel client-side without raising errors.
-- **Single env entry point**: Only `src/config.js` reads `process.env`.
+- **Single env entry point**: Only `src/config.js` reads `process.env`. `READ_ONLY=true` (`src/read-only.js`) blocks sync, recategorize, and split routes in both UI and API.
 - **Shell hygiene**: Avoid heredocs (`<<`) in shell scripts and commands (`CONTRIBUTING.md`).
 
 ## Verification

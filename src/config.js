@@ -21,6 +21,8 @@ const DEFAULT_APP_TITLE = 'The Family Ledger';
 const DEFAULT_CURRENCY = 'USD';
 const DEFAULT_LOCALE = 'en-US';
 const DEFAULT_HIDDEN_PAYEES = ['Starting Balance'];
+const DEFAULT_TRUST_PROXY = 'loopback, linklocal, uniquelocal';
+const MIN_DASHBOARD_PASSWORD_LENGTH = 12;
 
 // Reads a JSON file from the app root. Missing file → null (silently, this
 // is the expected steady state for every optional config). Malformed JSON
@@ -78,9 +80,67 @@ function parseIntEnv(name, fallback) {
   return parsed;
 }
 
+// Express's `trust proxy` setting accepts the comma-separated subnet-list
+// string form directly, but the literal strings "true"/"false" need to
+// become real booleans — trusting every proxy (true) or none (false) is
+// meaningfully different from Express's perspective than the string "true".
+function parseTrustProxy(raw) {
+  if (raw === 'false') return false;
+  if (raw === 'true') return true;
+  return raw;
+}
+
+// Small, reusable boolean-env parser: trims whitespace and matches
+// true/1/yes case-insensitively so `READ_ONLY=' TRUE '` (a stray space or
+// shell-quoting quirk) still works instead of silently defaulting to
+// false. Anything else — including unset — is false.
+function parseBooleanEnv(raw) {
+  const normalized = (raw || '').trim().toLowerCase();
+  return normalized === 'true' || normalized === '1' || normalized === 'yes';
+}
+
+// Fails fast (same style as requireEnv) if a dashboard password is set but
+// too short to be worth anything — a 3-character "password" gives a false
+// sense of protection.
+function checkDashboardPasswordLength(password) {
+  if (password && password.length < MIN_DASHBOARD_PASSWORD_LENGTH) {
+    console.error(`DASHBOARD_PASSWORD is set but shorter than ${MIN_DASHBOARD_PASSWORD_LENGTH} characters — pick a longer password (or unset it to disable login).`);
+    process.exit(1);
+  }
+}
+
+// Every secret-shaped env var also accepts a NAME_FILE path (the Docker
+// secrets convention) — the direct env var wins if both are set, so a
+// stray exported var in the shell can't be silently shadowed by a stale
+// secrets file. Returns null when neither is set; exits (same style as
+// requireEnv) when NAME_FILE points at a file that can't be read.
+function readSecret(name) {
+  const direct = process.env[name];
+  if (direct) return direct;
+  const file = process.env[name + '_FILE'];
+  if (!file) return null;
+  try {
+    return fs.readFileSync(file, 'utf8').trim() || null;
+  } catch (err) {
+    console.error(`Cannot read ${name}_FILE (${file}): ${err.message}`);
+    process.exit(1);
+  }
+}
+
+// Same fail-fast contract as requireEnv, but resolves through readSecret
+// first so the _FILE variant satisfies the requirement too.
+function requireSecret(name, hint) {
+  const value = readSecret(name);
+  if (!value) {
+    console.error(`Missing ${name} (or ${name}_FILE) — ${hint}`);
+    process.exit(1);
+  }
+  return value;
+}
+
 export function loadConfig() {
   const setupHint = 'run ./setup.sh or edit .env';
-  const actualPassword = requireEnv('ACTUAL_PASSWORD', setupHint);
+  const actualPassword = requireSecret('ACTUAL_PASSWORD', setupHint);
   const actualSyncId = requireEnv('ACTUAL_SYNC_ID', setupHint);
 
   let refreshIntervalMs = parseIntEnv('REFRESH_INTERVAL_MS', DEFAULT_REFRESH_MS);
@@ -88,6 +148,9 @@ export function loadConfig() {
     console.warn(`[config] REFRESH_INTERVAL_MS ${refreshIntervalMs} is below the ${MIN_REFRESH_MS}ms sanity floor — using the floor`);
     refreshIntervalMs = MIN_REFRESH_MS;
   }
+
+  const dashboardPassword = readSecret('DASHBOARD_PASSWORD');
+  checkDashboardPasswordLength(dashboardPassword);
 
   return {
     port: parseIntEnv('PORT', DEFAULT_PORT),
@@ -97,12 +160,15 @@ export function loadConfig() {
     actualDataDir: process.env.ACTUAL_DATA_DIR || DEFAULT_ACTUAL_DATA_DIR,
     actualServerUrl: process.env.ACTUAL_SERVER_URL,
     actualPassword,
+    actualFilePassword: readSecret('ACTUAL_FILE_PASSWORD'),
     actualSyncId,
     stateDir: process.env.STATE_DIR || DEFAULT_STATE_DIR,
     appTitle: process.env.APP_TITLE || DEFAULT_APP_TITLE,
     currency: process.env.CURRENCY || DEFAULT_CURRENCY,
     locale: process.env.LOCALE || DEFAULT_LOCALE,
-    dashboardPassword: process.env.DASHBOARD_PASSWORD || null,
+    dashboardPassword,
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY || DEFAULT_TRUST_PROXY),
+    readOnly: parseBooleanEnv(process.env.READ_ONLY),
     app: loadAppConfig(),
     goals: loadGoalsConfig(),
     networth: loadNetworthConfig(),

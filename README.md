@@ -91,6 +91,7 @@ Everything is set through environment variables in `.env` (written for you by `.
 | `DASHBOARD_PORT` / `ACTUAL_PORT` | No | Host ports (defaults: 3100 / 5006) |
 | `CURRENCY` / `LOCALE` | No | Number/date formatting |
 | `DASHBOARD_PASSWORD` | No | Optional login for the dashboard itself |
+| `READ_ONLY` | No | Set `true` to disable bank sync, recategorizing, and splitting |
 
 See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the full variable table, the optional `config.json` / `goals.json` / `networth.json` files with copy-paste examples, and how the Caddy overlay works.
 
@@ -105,6 +106,22 @@ docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d
 ```
 
 See [docs/CONFIGURATION.md](docs/CONFIGURATION.md#away-from-home-the-caddy-overlay) for the setup steps.
+
+Either way, you can also restrict which network interface the dashboard binds to by setting `BIND_ADDR` in `.env` (for example `BIND_ADDR=127.0.0.1` when Caddy fronts the stack, or `BIND_ADDR=100.x.y.z` for your Tailscale IP to expose it on the tailnet only, instead of every interface).
+
+## Security
+
+A few defaults worth knowing, whether you're keeping this on a trusted home LAN or exposing it further:
+
+- **Set `DASHBOARD_PASSWORD`** to 12+ characters in `.env`. The dashboard prints a warning at startup if it's unset, since anyone who can reach the port can view and edit the budget.
+- **`READ_ONLY=true`** turns the dashboard into a viewer for the rest of the household: bank sync, recategorizing, and splitting are all disabled, in the UI and at the API.
+- **`BIND_ADDR`** restricts which network interface gets published: set it to `127.0.0.1` when Caddy fronts the stack, or your Tailscale IP to publish on the tailnet only, instead of every interface by default.
+- The session cookie is marked `Secure` automatically once the dashboard is reached over HTTPS (Caddy overlay, Tailscale Serve): nothing to configure.
+- **`/api/health`** is the only route that skips the login check, and it only ever returns `{"ok": true|false}`; nothing else is exposed unauthenticated.
+- **End-to-end-encrypted budgets are supported**: set `ACTUAL_FILE_PASSWORD` to the encryption password you chose in Actual.
+- **Backups pause Actual for a consistent snapshot, are verified before the script reports success, and can be encrypted at rest** with `BACKUP_AGE_RECIPIENT` (see [Backups](#backups) below).
+
+See [docs/CONFIGURATION.md](docs/CONFIGURATION.md) for the full variable table.
 
 ## Updating
 
@@ -121,7 +138,23 @@ See [docs/CONFIGURATION.md](docs/CONFIGURATION.md#away-from-home-the-caddy-overl
 ./backup.sh
 ```
 
-Tars up your Actual data and dashboard state into `backups/`, keeping the newest 14. Say yes to the daily 3am cron job during `./setup.sh` and this happens automatically. For extra safety, also use Actual's own built-in "Export budget" (gear icon → Settings) now and then: it produces a portable `.zip` independent of this project entirely.
+Tars up your Actual data and dashboard state into `backups/`, keeping the newest 14 (override with `KEEP=N ./backup.sh` for a different count). If `actual-server` is running, it's briefly stopped for a consistent snapshot (the dashboard keeps running off its cache in the meantime, so you'll see a few seconds of sync errors in its logs, which is normal) and restarted automatically afterward, even if the backup itself fails. If you've deliberately taken Actual down yourself, the script leaves it down; it only restarts what it stopped. Every archive is verified before the script reports success; one that fails to read is deleted and the script exits with an error rather than leaving a silently-corrupt backup in `backups/`.
+
+Say yes to the daily 3am cron job during `./setup.sh` and this happens automatically.
+
+**Encrypt backups at rest:** set `BACKUP_AGE_RECIPIENT` in `.env` to an [age](https://github.com/FiloSottile/age) public key and `backup.sh` writes `family-ledger-<timestamp>.tar.gz.age` instead of a plain tarball. Generate a keypair with:
+
+```bash
+age-keygen -o key.txt   # prints the public key (age1...); put that in BACKUP_AGE_RECIPIENT and keep key.txt safe and offline
+```
+
+Restore an encrypted backup with:
+
+```bash
+age -d -i key.txt family-ledger-<timestamp>.tar.gz.age | tar -xz
+```
+
+Either way, **copy `backups/` somewhere off this machine**: a backup that lives on the same disk as the thing it's backing up won't survive a dead disk. For extra safety, also use Actual's own built-in "Export budget" (gear icon -> Settings) now and then: it produces a portable `.zip` independent of this project entirely.
 
 ## Troubleshooting
 
@@ -132,13 +165,17 @@ Tars up your Actual data and dashboard state into `backups/`, keeping the newest
 
 ## FAQ
 
-**Is it private?** Yes. Everything runs on your own hardware, talks only to your own Actual server, and there's no telemetry or external calls of any kind. Your financial data never leaves your network unless you choose to expose it (Tailscale keeps it private even then; a public domain via the Caddy overlay is your call to make).
+**Is it private?** Yes. Everything runs on your own hardware, talks only to your own Actual server, and there's no telemetry or external calls of any kind. Your financial data never leaves your network unless you choose to expose it (Tailscale keeps it private even then; a public domain via the Caddy overlay is your call to make). Your `.env` file holds your Actual server password and is created owner-read-only (permissions `600`) by `setup.sh`.
 
-**What if the project dies / stops being maintained?** Your actual financial data lives in Actual Budget, not in this dashboard: this project only reads and lightly edits it through Actual's API. You can export your full budget anytime from Actual itself (gear icon → Settings → Export budget) as a portable file, independent of whether this dashboard exists at all.
+**Can I use Actual's end-to-end encryption?** Yes: set `ACTUAL_FILE_PASSWORD` (or `ACTUAL_FILE_PASSWORD_FILE`) in `.env` to the encryption password you chose in Actual. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+**What if the project dies / stops being maintained?** Your actual financial data lives in Actual Budget, not in this dashboard: this project only reads and lightly edits it through Actual's API. You can export your full budget anytime from Actual itself (gear icon -> Settings -> Export budget) as a portable file, independent of whether this dashboard exists at all.
 
 ## Credits
 
 Built on top of [Actual Budget](https://actualbudget.org), an excellent open-source budgeting app. This project is **not affiliated with or endorsed by** the Actual Budget team: it's an independent dashboard that talks to Actual's API.
+
+Typeset in [Fraunces](https://github.com/undercasetype/Fraunces) (Undercase Type) and [Figtree](https://github.com/erikdkennedy/figtree) (Erik D. Kennedy), both licensed under the SIL Open Font License 1.1 (license files bundled in `public/fonts/`).
 
 ## Using with Claude Code
 

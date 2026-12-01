@@ -14,6 +14,12 @@ const log = (...args) => console.log(new Date().toISOString(), ...args);
 async function main() {
   const config = loadConfig();
 
+  if (!config.dashboardPassword) {
+    console.warn('WARNING: DASHBOARD_PASSWORD is not set — anyone who can reach this port can view AND edit the budget.');
+    console.warn('Set DASHBOARD_PASSWORD in .env (12+ characters) and restart. Fine for a trusted home LAN; not fine otherwise.');
+    console.warn('(READ_ONLY=true limits the damage but does not add authentication.)');
+  }
+
   log('initializing @actual-app/api');
   await initActual(config);
   log('budget ready');
@@ -24,7 +30,9 @@ async function main() {
   await refreshEngine.refresh();
   setInterval(() => refreshEngine.refresh(), config.refreshIntervalMs);
 
-  if (config.autoSyncIntervalMs > 0) {
+  log(config.readOnly ? 'mode: READ-ONLY (sync, recategorize, split disabled)' : 'mode: read-write');
+
+  if (config.autoSyncIntervalMs > 0 && !config.readOnly) {
     log(`auto bank sync interval: ${Math.round(config.autoSyncIntervalMs / 60000)} min`);
     setInterval(() => {
       bankSyncEngine.runBankSyncCycle().catch(err => log('auto sync cycle failed:', err.message));
@@ -34,6 +42,8 @@ async function main() {
     setTimeout(() => {
       bankSyncEngine.runBankSyncCycle().catch(err => log('initial bank sync failed:', err.message));
     }, 10000);
+  } else if (config.readOnly) {
+    log('auto bank sync disabled (READ_ONLY=true)');
   } else {
     log('auto bank sync disabled (AUTO_SYNC_INTERVAL_MS=0)');
   }
@@ -54,6 +64,9 @@ async function main() {
 const FATAL_RETRY_DELAY_MS = 30000;
 
 function startupHint(message) {
+  if (/encrypt|decrypt|invalid.?key|wrong.?password.*file/i.test(message)) {
+    return 'This budget file is end-to-end encrypted. Set ACTUAL_FILE_PASSWORD (or ACTUAL_FILE_PASSWORD_FILE) in .env to the encryption password you chose in Actual.';
+  }
   if (/not found/i.test(message) && /budget/i.test(message)) {
     return 'Check ACTUAL_SYNC_ID in .env — it must be the "Sync ID" from Actual\'s Settings → Show advanced settings (not the Budget ID).';
   }

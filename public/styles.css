@@ -36,6 +36,36 @@
   --ease-smooth:  cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Self-hosted fonts — no external requests. Sourced from Google Fonts'
+   own woff2 builds (latin subset only), bundled under public/fonts/
+   with their SIL Open Font License texts. font-optical-sizing is left
+   at its default; every rule that uses "opsz" sets it explicitly via
+   font-variation-settings below, so a blanket override here would just
+   fight those. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 400 900;
+  src: url('/fonts/fraunces-variable.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: italic;
+  font-weight: 400 900;
+  src: url('/fonts/fraunces-italic-variable.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 400 700;
+  src: url('/fonts/figtree-variable.woff2') format('woff2');
+  font-display: swap;
+}
+
 *,
 *::before,
 *::after {
@@ -1203,17 +1233,6 @@ button.section__eyebrow--toggle.is-expanded {
   text-overflow: ellipsis;
 }
 
-.ledger__category {
-  font-family: 'Fraunces', serif;
-  font-variation-settings: "opsz" 14;
-  font-style: italic;
-  font-size: 0.78rem;
-  color: var(--ink-faded);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* Inline category picker — OVERLAY pattern.
    A visible <span class="ledger__category-display"> shows the current
    category name. A tiny caret <span> sits right next to it. An invisible
@@ -1232,6 +1251,12 @@ button.section__eyebrow--toggle.is-expanded {
   min-height: 32px;
   cursor: pointer;
   -webkit-tap-highlight-color: rgba(184, 71, 46, 0.1);
+}
+
+/* Read-only variant — READ_ONLY=true renders a static label instead of
+   the editable overlay pill above, so it shouldn't look tappable. */
+.ledger__category-pill--readonly {
+  cursor: default;
 }
 
 .ledger__category-display {
@@ -1627,6 +1652,12 @@ body.privacy-on .privacy-badge {
   cursor: help;
   border-bottom-color: var(--rule-dotted);
   font-style: italic;
+}
+
+/* Read-only variant — READ_ONLY=true disables tap-to-split, so the
+   dashed underline hint shouldn't imply the amount is interactive. */
+.ledger__amount--readonly {
+  cursor: default;
 }
 
 .ledger__entry--split .ledger__payee::after {
