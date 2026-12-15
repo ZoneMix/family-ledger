@@ -7,7 +7,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test \"test/*.test.js\""
+    "lint:suppressions": "bash scripts/dev/suppression-ratchet.sh",
+    "test": "npm run lint:suppressions && node --test \"test/*.test.js\""
   },
   "dependencies": {
     "@actual-app/api": "26.9.0",
