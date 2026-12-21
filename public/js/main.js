@@ -109,7 +109,7 @@ export function render(data) {
   const pace = baseSplit ? data.totals.discretionary : data.totals;
   const dayPct = Math.min(100, (data.dayOfMonth / data.daysInMonth) * 100);
   const spentPct = pace.budgeted > 0
-    ? Math.min(100, (pace.spent / pace.budgeted) * 100)
+    ? Math.max(0, Math.min(100, (pace.spent / pace.budgeted) * 100))
     : 0;
 
   setText('#hero-message', heroMessage(

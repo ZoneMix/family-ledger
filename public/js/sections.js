@@ -245,8 +245,8 @@ export function renderGroups(groups) {
   // $0/$0 — parity with the user's Actual category list, not just
   // "active" categories.
   const sorted = [...(groups || [])].sort((a, b) => {
-    const aActive = a.spent > 0 || a.budgeted > 0;
-    const bActive = b.spent > 0 || b.budgeted > 0;
+    const aActive = a.spent !== 0 || a.budgeted !== 0;
+    const bActive = b.spent !== 0 || b.budgeted !== 0;
     if (aActive !== bActive) return aActive ? -1 : 1;
     if (aActive) return (b.spent - a.spent) || (b.budgeted - a.budgeted);
     return a.name.localeCompare(b.name);
@@ -287,17 +287,17 @@ export function renderGroups(groups) {
 
       if (state.firstRender) {
         requestAnimationFrame(() => {
-          setTimeout(() => { fill.style.width = `${Math.min(100, pct)}%`; }, 100);
+          setTimeout(() => { fill.style.width = `${Math.max(0, Math.min(100, pct))}%`; }, 100);
         });
       } else {
         fill.style.transition = 'width 0.3s ease';
-        fill.style.width = `${Math.min(100, pct)}%`;
+        fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
       }
     }
 
     const lineItems = [...group.categories].sort((a, b) => {
-      const aActive = a.spent > 0 || a.budgeted > 0;
-      const bActive = b.spent > 0 || b.budgeted > 0;
+      const aActive = a.spent !== 0 || a.budgeted !== 0;
+      const bActive = b.spent !== 0 || b.budgeted !== 0;
       if (aActive !== bActive) return aActive ? -1 : 1;
       if (aActive) return (b.spent - a.spent) || (b.budgeted - a.budgeted);
       return a.name.localeCompare(b.name);

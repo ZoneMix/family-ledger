@@ -57,6 +57,18 @@ describe('visibleCategoryGroups', () => {
     const [food] = visibleCategoryGroups(budgetMonth({ spent: -65000 }).categoryGroups);
     assert.deepEqual(food.categories[0], { id: 'c-groceries', name: 'Groceries', budgeted: 60000, spent: 65000, balance: -5000 });
   });
+  it('shows a net refund as negative spending, not as money spent', () => {
+    const [food] = visibleCategoryGroups(budgetMonth({ spent: 4000 }).categoryGroups);
+    assert.equal(food.spent, -4000);
+    assert.equal(food.categories[0].spent, -4000);
+    assert.equal(food.categories[0].balance, 64000);
+  });
+  it('keeps a negative budget negative', () => {
+    const [g] = visibleCategoryGroups([{ id: 'g', name: 'G', budgeted: -5000, spent: 0, balance: -5000,
+      categories: [{ id: 'c', name: 'C', budgeted: -5000, spent: 0, balance: -5000 }] }]);
+    assert.equal(g.budgeted, -5000);
+    assert.equal(g.categories[0].budgeted, -5000);
+  });
   it('reads a future month (budgets, nothing spent) as +0 spent', () => {
     const [, housing] = visibleCategoryGroups(budgetMonth().categoryGroups);
     assert.equal(housing.categories[0].budgeted, 150000);
@@ -72,6 +84,9 @@ describe('monthTotals', () => {
     assert.deepEqual(monthTotals(budgetMonth({ spent: -60000 })), {
       budgeted: 210000, spent: 60000, income: 400000, toBudget: -20000,
     });
+  });
+  it('reads a month of net refunds as negative spending', () => {
+    assert.equal(monthTotals(budgetMonth({ spent: 4000 })).spent, -4000);
   });
   it('reads missing fields as zero', () => {
     assert.deepEqual(monthTotals({}), { budgeted: 0, spent: 0, income: 0, toBudget: 0 });

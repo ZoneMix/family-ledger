@@ -11,12 +11,15 @@
 // Real calendar months only: 2026-13 and 2026-00 are rejected up front.
 export const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 
-const pos = (v) => Math.abs(v || 0);
 const signed = (v) => v || 0;
+// `0 - v` rather than `-v`, so zero never becomes -0.
+const flipped = (v) => 0 - (v || 0);
 
 // Strip hidden and income groups for the "Where It's Going" spending
-// display — income categories shouldn't appear there. Amounts are
-// normalized to positive; `balance` stays signed (negative = overspent).
+// display — income categories shouldn't appear there. Actual
+// returns spending negative, so `spent` is flipped: refunds larger than the
+// month's spending read as negative. `balance` stays signed (negative =
+// overspent).
 export function visibleCategoryGroups(categoryGroups) {
   return (categoryGroups || [])
     .filter(g => !g.hidden && !g.is_income)
@@ -24,16 +27,16 @@ export function visibleCategoryGroups(categoryGroups) {
     .map(g => ({
       id: g.id,
       name: g.name,
-      budgeted: pos(g.budgeted),
-      spent: pos(g.spent),
+      budgeted: signed(g.budgeted),
+      spent: flipped(g.spent),
       balance: signed(g.balance),
       categories: (g.categories || [])
         .filter(c => !c.hidden)
         .map(c => ({
           id: c.id,
           name: c.name,
-          budgeted: pos(c.budgeted),
-          spent: pos(c.spent),
+          budgeted: signed(c.budgeted),
+          spent: flipped(c.spent),
           balance: signed(c.balance),
         })),
     }));
@@ -43,9 +46,9 @@ export function visibleCategoryGroups(categoryGroups) {
 // flipped; toBudget keeps its sign (negative = overbudgeted).
 export function monthTotals(budgetMonth) {
   return {
-    budgeted: pos(budgetMonth.totalBudgeted),
-    spent: pos(budgetMonth.totalSpent),
-    income: pos(budgetMonth.totalIncome),
+    budgeted: flipped(budgetMonth.totalBudgeted),
+    spent: flipped(budgetMonth.totalSpent),
+    income: signed(budgetMonth.totalIncome),
     toBudget: budgetMonth.toBudget || 0, // can legitimately be negative
   };
 }
