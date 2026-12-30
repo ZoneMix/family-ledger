@@ -24,3 +24,5 @@ node --check server.js
 node --test test/*.test.js
 node scripts/dev/css-audit.mjs   # Fails if public/styles.css has unused selectors
 ```
+
+The pre-push hook runs the checks listed in `.githooks/pre-push`. Turn it on once per clone: `git config core.hooksPath .githooks`
