@@ -7,4 +7,5 @@ config.json
 goals.json
 networth.json
 node_modules/
+demo-site/
 *.log

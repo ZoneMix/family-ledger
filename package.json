@@ -1,13 +1,17 @@
 {
   "name": "family-ledger",
   "version": "1.1.0",
-  "description": "A friendly self-hosted family dashboard for Actual Budget",
+  "description": "A calm self-hosted family dashboard for Actual Budget",
   "license": "GPL-3.0-only",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "demo": "node demo/serve.js",
+    "demo:build": "node demo/build.js",
+    "lint:css": "node scripts/dev/css-audit.mjs",
     "lint:suppressions": "bash scripts/dev/suppression-ratchet.sh",
+    "lint:syntax": "bash scripts/dev/syntax-check.sh",
     "test": "npm run lint:suppressions && node --test \"test/*.test.js\""
   },
   "dependencies": {
