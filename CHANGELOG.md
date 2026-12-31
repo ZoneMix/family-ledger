@@ -4,6 +4,50 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0] - 2026-12-30
+
+A new app on the same budget. Your data, `.env` and the 3 optional JSON files stay as they are. See
+[docs/UPGRADING.md](docs/UPGRADING.md#110--200) for the upgrade steps and where things moved.
+
+### Changed
+
+- **The whole page is new.** Instead of 1 long scroll there are places of their own: Home, Budget,
+  Entries, Accounts, and Goals and Net worth when you have them. A phone shows 1 figure and 1 short
+  list at a time. A laptop shows the list with the opened row beside it, and the charts there.
+- Home leads with what is left to spend, how much that is a day, and what needs doing. A bank that
+  stopped updating, a charge that looks paid twice, entries without a category and overspending each
+  open to the screen that settles them, or can be put off.
+- A category that spent more than its month, but still had money from earlier months, now says
+  "Covered" instead of counting as overspent.
+- Accounts leads with what is on budget, the cash less the cards. Off-budget accounts have a sum of
+  their own.
+- Every group has a color and an icon, chosen from the words in its name and the same on every screen.
+- Every screen has an address of its own, so the back button, a reload and a bookmark work. A
+  bookmark of a month from version 1 still opens that month.
+- The page uses the fonts of the device. The bundled Fraunces and Figtree files are gone.
+- "Hide amounts" is a button in the menu instead of a tap on the header.
+- The new icon reaches a phone when the app is added to its home screen again.
+
+### Added
+
+- `npm run demo` opens the app on a made-up household, with no Actual server, no Docker and no
+  install. Edits work and stay in memory. `npm run demo:build` writes the same demo as static files.
+- A category opens to its last 6 months and its entries, from the new route
+  `GET /api/categories/:id/activity?month=YYYY-MM`.
+- `/api/budget` has 2 new keys, `pace` (spending by day and group) and `app.demo`. Nothing was
+  renamed or removed.
+- Amounts, hidden amounts and the split form follow any `CURRENCY` and `LOCALE`, including signs
+  after the number, decimal commas and other digits.
+- The figure at the top changes digit by digit when it changes, and screens slide on a phone.
+  Nothing moves for people whose device asks for less motion.
+- Tests for the routes, the sign-in, the page's rules, contrast and color-blind sight, offline use
+  and the demo.
+
+### Fixed
+
+- The service worker stores every file of the page, and an update that changes any file reaches every
+  phone without a version number to remember.
+
 ## [1.1.0] - 2026-09-09
 
 Response to an external security review. No breaking changes for an existing install — every new
