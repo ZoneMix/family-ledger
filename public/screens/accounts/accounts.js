@@ -10,7 +10,7 @@ import { maskName } from '../../js/privacy.js';
 import { address, redraw } from '../../js/router.js';
 import { syncNow, syncProblem } from '../../js/sync-control.js';
 import { syncState } from '../../js/sync-state.js';
-import { liquid, sorted } from './account-kinds.js';
+import { sorted } from './account-kinds.js';
 
 let refreshError = '';
 async function refresh() {
@@ -41,9 +41,8 @@ export function list(data) {
   const kind = (title, all) => panel(`${title}, ${wholeMoney(sum(all))}`, all.map(a => row({
     name: maskName(a.name), sub: late.has(a.name) && 'May be out of date', end: wholeMoney(a.balance), to: address('accounts', 'account', a.id),
   })));
-  const { cents, hasMortgage } = liquid(data.accounts);
   return [
-    lead({ name: 'Liquid', figure: wholeMoney(cents), under: hasMortgage ? 'All but the mortgage' : 'All accounts' }),
+    lead({ name: 'On budget', figure: wholeMoney(sum([...kinds.cash, ...kinds.cards])), under: kinds.cards.length ? 'Cash less cards' : 'All cash' }),
     ...updates(data),
     kind('Cash', kinds.cash), kind('Cards', kinds.cards), kind('Off budget', kinds.off),
   ];

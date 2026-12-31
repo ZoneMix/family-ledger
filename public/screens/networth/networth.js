@@ -49,7 +49,7 @@ function time({ networth: nw }, _, { wide }) {
   show(null);
   return [
     head, wide && months.length > 1 && block('', netWorthChart(months, show)), since(s, nw.total),
-    panel('', row({ name: 'Owned', end: covered(wholeUnits(owned), 'Owned') }), row({ name: 'Owed', end: covered(wholeUnits(owed), 'Owed') }), row({ name: 'Liquid', end: covered(wholeUnits(nw.liquid), 'Liquid') })),
+    panel('', row({ name: 'Owned', end: covered(wholeUnits(owned), 'Owned') }), row({ name: 'Owed', end: covered(wholeUnits(owed), 'Owed') }), row({ name: 'On budget', end: covered(wholeUnits(nw.liquid), 'On budget') })),
   ];
 }
 
