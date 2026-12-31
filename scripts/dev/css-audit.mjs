@@ -1,32 +1,31 @@
-// Dead-CSS audit: extracts every class name used in styles.css selectors
-// and verifies each one is referenced somewhere in index.html or public/js.
-// Exits 1 if any selector is unused — wired into CI so dead styles can't
-// accumulate. Run: node scripts/dev/css-audit.mjs
+// Dead-CSS audit: every class a stylesheet in public/css/ styles is written somewhere in
+// the page's HTML or JavaScript, and every custom property is read somewhere. Exits 1 if
+// not, so styles nobody uses cannot pile up. Run: node scripts/dev/css-audit.mjs
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const css = readFileSync(join(ROOT, 'public/styles.css'), 'utf8');
+const PUBLIC = join(ROOT, 'public');
 
-let hay = readFileSync(join(ROOT, 'public/index.html'), 'utf8');
-hay += readFileSync(join(ROOT, 'public/login.html'), 'utf8');
-const jsDir = join(ROOT, 'public/js');
-for (const f of readdirSync(jsDir)) hay += readFileSync(join(jsDir, f), 'utf8');
-hay += readFileSync(join(ROOT, 'public/sw.js'), 'utf8');
+const textOf = (test) => readdirSync(PUBLIC, { recursive: true }).filter(f => test.test(f))
+  .map(f => readFileSync(join(PUBLIC, f), 'utf8')).join('\n');
+const css = textOf(/\.css$/).replace(/\/\*[\s\S]*?\*\//g, '');
+const code = textOf(/\.(js|html)$/);
 
-// Class tokens from selectors only (comments and rule bodies stripped)
-const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-const selectorText = noComments.replace(/\{[^{}]*\}/g, '{}');
-const classRe = /\.(-?[_a-zA-Z][_a-zA-Z0-9-]*)/g;
-const classes = new Set();
-let m;
-while ((m = classRe.exec(selectorText)) !== null) classes.add(m[1]);
+const namesIn = (text, pattern) => [...new Set([...text.matchAll(pattern)].map(m => m[1]))].sort();
+const isIn = (text, name) => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(text);
 
-const unused = [...classes].sort().filter((c) => !hay.includes(c));
+// Only what stands before a brace is a selector.
+const selectors = css.replace(/[^{};]*[;}]/g, '');
+const classes = namesIn(selectors, /\.(-?[_a-zA-Z][\w-]*)/g);
+const unusedClasses = classes.filter(name => !isIn(code, name));
 
-console.log(`css classes: ${classes.size}, unused: ${unused.length}`);
-if (unused.length > 0) {
-  for (const c of unused) console.log('  unused: .' + c);
-  process.exit(1);
-}
+// js/groups.js puts the last part of a group's color together itself: --g-food.
+const properties = namesIn(css, /(--[\w-]+)\s*:/g).filter(name => !name.startsWith('--g-'));
+const unusedProperties = properties.filter(name => !css.includes(`var(${name}`) && !code.includes(`var(${name}`));
+
+const unused = [...unusedClasses.map(c => `.${c}`), ...unusedProperties];
+console.log(`css classes: ${classes.length}, custom properties: ${properties.length}, unused: ${unused.length}`);
+for (const name of unused) console.log(`  unused: ${name}`);
+process.exitCode = unused.length ? 1 : 0;

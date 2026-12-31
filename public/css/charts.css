@@ -1,0 +1,26 @@
+/* The drawings, for a laptop only. Two things in one drawing differ in lightness or shape
+   as well as in hue, and each is named beside it. */
+svg text { fill: var(--ink-3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.base-line { stroke: var(--rule); }
+.day-line { stroke: var(--ink-3); }
+.is-now { fill: var(--ink); font-weight: 600; }
+.dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+[role="slider"] { margin-bottom: var(--part); touch-action: pan-y; cursor: crosshair; }
+[role="slider"]:focus-visible { outline-offset: 4px; border-radius: 4px; }
+
+/* ── The month, day by day ── */
+.pc-fill { fill: var(--blue-mid); }
+.pc-band { fill: var(--c); stroke: var(--surface); }
+.pc-over { fill: var(--orange); }
+
+/* ── A bar a month, with its figure over it ── */
+.bars { display: block; width: 100%; overflow: visible; }
+.vb { fill: var(--c); }
+.vb.is-below { fill: var(--orange); }
+.vb.is-so-far { fill-opacity: 0.5; }
+.vb-limit { stroke: var(--ink); stroke-width: 2; }
+.vb-text { fill: var(--ink-2); }
+
+/* ── Net worth by month ── */
+.nw-fill { fill: var(--blue-mid); }
+.nw-fill.is-gap { fill: color-mix(in srgb, var(--blue-mid) 32%, var(--surface)); }

@@ -1,0 +1,79 @@
+/* Every color, size and space, and the only place one is named: docs/agents/design.md. */
+:root {
+  color-scheme: light dark;
+
+  --page: #e9eef3;      /* behind everything */
+  --surface: #ffffff;   /* what is being worked on */
+  --sunken: #f1f4f8;    /* a control on the surface */
+  --line: #e4e9ee;      /* between two rows of a panel */
+  --rule: #aeb8c2;      /* the axis of a drawing */
+  --ink: #0c1218;
+  --ink-2: #48545f;
+  --ink-3: #5f6b77;
+  --blue: #1b5a9e;
+  --blue-mid: #4a8bdc;  /* a filled area */
+  --lit: #d6e6f7;       /* the row that is open beside the list */
+  --orange: #a94700;
+  --scrim: rgb(18 26 34 / 0.4);
+
+  /* One color a budget group (js/groups.js says which is whose). None is near
+     orange, and they stay apart without red and green: test/contrast.test.js. */
+  --g-home: #3f73eb;
+  --g-food: #2c857a;
+  --g-transport: #393fbf;
+  --g-insurance: #249bd8;
+  --g-health: #8a0e48;
+  --g-subscriptions: #9760ba;
+  --g-personal: #8a950c;
+  --g-savings: #515f74;
+  --g-investing: #3da471;
+  --g-giving: #5d2b88;
+  --g-other: #858d95;
+
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --small: 0.8125rem;   /* under a name, and in a drawing */
+  --body: 1.0625rem;    /* a phone field under 16 px makes iOS zoom the page */
+  --title: 1.5rem;      /* the name of a screen that has no figure */
+  --lead: 3.25rem;      /* the one large figure of a screen */
+
+  --radius: 16px;       /* a panel */
+  --radius-in: 10px;    /* what stands on a panel */
+  --pad: 16px;
+  --row: 60px;
+  --part: 24px;         /* between two panels */
+  --bar: 64px;          /* the bar at the bottom of a phone */
+  --menu: 216px;        /* the menu of a laptop */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #090c10;
+    --surface: #181e25;
+    --sunken: #232b34;
+    --line: #28313a;
+    --rule: #4c5a68;
+    --ink: #e9eef3;
+    --ink-2: #b3bec9;
+    --ink-3: #8b98a5;
+    --blue: #7fb4ec;
+    --blue-mid: #3b7cc6;
+    --lit: #1f3a57;
+    --orange: #f2a05c;
+    --scrim: rgb(0 0 0 / 0.6);
+    --g-home: #79a9ff;
+    --g-food: #8adcce;
+    --g-transport: #887efe;
+    --g-insurance: #7bcfff;
+    --g-health: #e1698e;
+    --g-subscriptions: #b330b3;
+    --g-personal: #72981e;
+    --g-savings: #a2b1c6;
+    --g-investing: #308a57;
+    --g-giving: #755fe1;
+    --g-other: #7f8a95;
+  }
+}
+
+@media (min-width: 1000px) {
+  :root { --body: 1rem; --lead: 3rem; --row: 52px; --radius-in: 9px; }
+}
