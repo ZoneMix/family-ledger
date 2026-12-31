@@ -8,7 +8,10 @@ import crypto from 'crypto';
 export const SESSION_COOKIE_NAME = 'fl_session';
 const SESSION_MESSAGE = 'family-ledger-session-v1';
 export const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-const ALWAYS_OPEN_PATHS = new Set(['/login.html', '/api/login', '/api/health']);
+// The sign-in page and the styles it stands on, which say nothing about the budget.
+const ALWAYS_OPEN_PATHS = new Set([
+  '/login.html', '/css/tokens.css', '/css/base.css', '/css/parts.css', '/icons/icon.svg', '/api/login', '/api/health',
+]);
 const LOGIN_WINDOW_MS = 60000;
 const LOGIN_MAX_ATTEMPTS = 5;
 

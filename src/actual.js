@@ -1,7 +1,6 @@
-// src/actual.js — thin wrapper around @actual-app/api: connection
-// lifecycle plus the handful of query helpers shared by refresh.js,
-// bank-sync.js, and routes.js. Anything endpoint-specific (splits,
-// mutations) stays in routes.js and calls `api` directly.
+// src/actual.js: the only module that talks to @actual-app/api. The rest of the server
+// takes `actual` as an argument, so the demo can hand it a budget kept in memory
+// (demo/book.js has the same methods).
 
 import api from '@actual-app/api';
 
@@ -18,69 +17,52 @@ export async function shutdownActual() {
   try {
     await api.shutdown();
   } catch {
-    // best-effort on process exit — nothing left to recover into
+    // best-effort on process exit: nothing left to recover into
   }
 }
 
-// Actual's getAccountBalance() only returns a value for accounts synced by
-// a bank connector; manually-created accounts need the balance derived
-// from a transaction sum instead, so we always compute it ourselves.
-export async function getAccountBalances(accountsRaw) {
-  const balances = {};
-  for (const acct of accountsRaw) {
-    const query = api.q('transactions')
-      .filter({ account: acct.id })
-      .calculate({ $sum: '$amount' });
-    const r = await api.runQuery(query);
-    balances[acct.id] = r.data || 0;
-  }
-  return balances;
-}
-
-export function findCategory(budgetMonth, name) {
-  for (const g of budgetMonth.categoryGroups || []) {
-    for (const c of g.categories || []) {
-      if (c.name === name) return c;
-    }
-  }
-  return null;
-}
-
-// Newest-first transactions with joined payee/category/account labels.
-// `is_parent`/`is_child` let callers hide split children so the ledger
-// shows one row per whole transaction.
-const TRANSACTION_FIELDS = [
+const ENTRY_FIELDS = [
   'id', 'date', 'amount',
-  'payee.name', 'category', 'category.name', 'account.name',
+  'payee.name', 'category', 'category.name', 'account.name', 'account.offbudget',
   'is_parent', 'is_child', 'transfer_id',
 ];
 
-// splits: 'all' is load-bearing: ActualQL's default ('inline') OMITS split
-// parents and returns only the children — combined with the !is_child
-// filter above, a split transaction would vanish from the ledger entirely.
-// 'all' returns parent AND children as rows; callers keep the parent.
-export async function getRecentTransactions(limit) {
-  const q = api.q('transactions')
-    .options({ splits: 'all' })
-    .select(TRANSACTION_FIELDS)
-    .orderBy({ date: 'desc' })
-    .orderBy({ amount: 'desc' })
-    .limit(limit);
-  const r = await api.runQuery(q);
-  return r.data || [];
-}
+// splits: 'all' is load-bearing: the default ('inline') leaves split parents out and
+// returns only their parts, so a split entry would vanish from the list.
+const entries = () => api.q('transactions')
+  .options({ splits: 'all' })
+  .select(ENTRY_FIELDS)
+  .orderBy({ date: 'desc' })
+  .orderBy({ amount: 'desc' });
+const rowsOf = async (query) => (await api.runQuery(query)).data || [];
 
-export async function getMonthTransactions(start, end) {
-  // Dates come back as "YYYY-MM-DD" strings so lexicographic comparison
-  // via $gte/$lte is correct.
-  const q = api.q('transactions')
-    .options({ splits: 'all' })
-    .filter({ date: { $gte: start, $lte: end } })
-    .select(TRANSACTION_FIELDS)
-    .orderBy({ date: 'desc' })
-    .orderBy({ amount: 'desc' });
-  const r = await api.runQuery(q);
-  return r.data || [];
-}
+export const actual = {
+  sync: () => api.sync(),
+  months: () => api.getBudgetMonths(),
+  month: (month) => api.getBudgetMonth(month),
+  accounts: () => api.getAccounts(),
 
-export { api };
+  // Actual's own getAccountBalance() only answers for accounts a bank connector fills, so
+  // a balance is always the sum of the account's entries.
+  async balanceOf(accountId) {
+    const sum = await api.runQuery(api.q('transactions').filter({ account: accountId }).calculate({ $sum: '$amount' }));
+    return sum.data || 0;
+  },
+
+  recentEntries: (limit) => rowsOf(entries().limit(limit)),
+  // Dates are 'YYYY-MM-DD' text, so comparing them as text is right.
+  entriesBetween: (start, end) => rowsOf(entries().filter({ date: { $gte: start, $lte: end } })),
+  // The parts of a split are in here, their parent is not.
+  entriesInCategory: (category, start, end) => rowsOf(entries().filter({ category, is_parent: false, date: { $gte: start, $lte: end } })),
+  async entry(id) {
+    const [found] = await rowsOf(api.q('transactions').options({ splits: 'all' }).filter({ id }).select(['id', 'amount', 'is_parent']).limit(1));
+    return found || null;
+  },
+
+  setCategory: (id, category) => api.updateTransaction(id, { category }),
+  async split(id, parts) {
+    await api.updateTransaction(id, { subtransactions: parts });
+    await api.sync();
+  },
+  syncBank: (accountId) => api.runBankSync({ accountId }),
+};
