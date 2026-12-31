@@ -68,6 +68,35 @@ Because budget-file migrations are one-way, there is no supported "downgrade the
 
 If you didn't take a backup before upgrading, your only recourse is Actual's own export/import (gear icon → Settings → Export budget), if you happened to have a recent one, or your `./backup.sh` cron history if the daily 3am job was enabled during `./setup.sh`.
 
+## 1.1.0 → 2.0.0
+
+The page is new and everything behind it stays. Your budget, `.env`, `config.json`, `goals.json`,
+`networth.json` and the net worth history work as they are, and both Actual versions stay at 26.9.0.
+See [CHANGELOG.md](../CHANGELOG.md#200---2026-12-30) for the full list of changes.
+
+1. **Back up first:** `./backup.sh`.
+2. Run `./update.sh`, which pulls the new version and rebuilds the dashboard.
+3. Open the dashboard once on each phone. It picks up the new page by itself. If a phone still shows
+   the old one, close the app and open it again.
+4. To get the new icon, remove the app from the home screen and add it again.
+
+Things that moved:
+
+| In version 1 | In version 2 |
+|---|---|
+| Tap on the header to hide amounts | "Hide amounts" under More on a phone, or at the bottom of the menu |
+| Refresh and sync buttons in the footer | "Refresh now" and "Sync now" under Accounts |
+| Category pill of an entry | Open the entry, then tap its category |
+| Tap on an amount to split | Open the entry, then "Split entry" |
+| Monthly report at the end of the page | "Month report" at the end of Budget |
+
+To look at it before you upgrade, run `npm run demo` in a copy of the repository.
+
+If you go back to 1.1.0, check out the older version and run `docker compose up -d --build`. Nothing in
+your data has changed, so there is no backup to restore.
+
+If you read `/api/budget` from a script of your own, it keeps working. Version 2 only adds keys.
+
 ## 1.0.0 → 1.1.0
 
 See [CHANGELOG.md](../CHANGELOG.md#110---2026-09-09) for the full list of changes — this is a

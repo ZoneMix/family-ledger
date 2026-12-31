@@ -11,16 +11,16 @@ The Family Ledger is configured two ways: environment variables (`.env`, require
 | `ACTUAL_PASSWORD` | Yes | — | Password for your Actual Budget server. |
 | `ACTUAL_SYNC_ID` | Yes | — | The Sync ID (a UUID) of the specific budget file the dashboard should read. Find it in Actual: gear icon → Settings → Show advanced settings → Sync ID. |
 | `ACTUAL_FILE_PASSWORD` | No | — | Password of an end-to-end-encrypted budget file. Leave unset for unencrypted files. |
-| `APP_TITLE` | No | `The Family Ledger` | Shown in the header, browser tab, and PWA install name. |
+| `APP_TITLE` | No | `The Family Ledger` | Shown in the menu, the browser tab, and as the name of the installed app. |
 | `TZ` | No | `America/Chicago` | IANA timezone (e.g. `America/New_York`, `Europe/London`) — used for "today" and month-boundary calculations. |
 | `DASHBOARD_PORT` | No | `3100` | **Host** port the dashboard is published on (Docker only — see `docker-compose.yml`). |
 | `ACTUAL_PORT` | No | `5006` | **Host** port Actual's own server is published on. |
 | `CURRENCY` | No | `USD` | Currency code used for number formatting. |
 | `LOCALE` | No | `en-US` | Locale used for number/date formatting. |
 | `REFRESH_INTERVAL_MS` | No | `300000` (5 min) | How often the server re-reads budget data from Actual. Floored at `60000` (1 min) — anything lower is silently raised to the floor. |
-| `AUTO_SYNC_INTERVAL_MS` | No | `7200000` (2 hr) | How often the server asks Actual to run a bank sync. Set to `0` to disable automatic bank sync entirely (manual sync via the footer button still works). |
+| `AUTO_SYNC_INTERVAL_MS` | No | `7200000` (2 hr) | How often the server asks Actual to run a bank sync. Set to `0` to disable automatic bank sync entirely ("Sync now" under Accounts still works). |
 | `DASHBOARD_PASSWORD` | No | *(none — login disabled)* | Optional password gate on the dashboard itself. Must be 12+ characters if set — the server refuses to start otherwise. See below. |
-| `READ_ONLY` | No | (unset — read-write) | Set to `true` to make the dashboard a viewer: bank sync (automatic and the footer button), recategorizing, and splitting are disabled and the API returns 403 for those routes. `POST /api/refresh` still works. |
+| `READ_ONLY` | No | (unset — read-write) | Set to `true` to make the dashboard a viewer: bank sync (automatic and "Sync now"), recategorizing, and splitting are disabled and the API returns 403 for those routes. `POST /api/refresh` still works. |
 | `BIND_ADDR` | No | `0.0.0.0` | Host network interface the published ports bind to (Docker only — see `docker-compose.yml`). Default publishes on every interface; set to `127.0.0.1` when a reverse proxy fronts the stack, or a Tailscale IP to expose it on the tailnet only. |
 | `TRUST_PROXY` | No | `loopback, linklocal, uniquelocal` | Which upstream addresses may set `X-Forwarded-*` headers. Private ranges by default, so a reverse proxy on the LAN or in the compose network is trusted, but internet clients can't spoof the login rate limiter's IP. |
 | `BACKUP_AGE_RECIPIENT` | No | — | Public key (`age1...`) from an [age](https://github.com/FiloSottile/age) keypair. When set, `backup.sh` encrypts backups and writes `family-ledger-<timestamp>.tar.gz.age` instead of a plain tarball. |
@@ -65,8 +65,8 @@ cp config.example.json config.json
 }
 ```
 
-- `baseCategories` — category names (must match your Actual category names exactly) treated as fixed/committed spending. When this array is non-empty, the month hero splits into "base" vs. "discretionary" totals instead of one combined number — useful because a rent payment landing on day 1 shouldn't read as "spending fast."
-- `hiddenPayees` — payee names filtered out of the recent-entries feed and the full-month ledger (e.g. Actual's own "Starting Balance" bookkeeping entries). Defaults to `["Starting Balance"]` if the file is absent.
+- `baseCategories` — category names (must match your Actual category names exactly) treated as fixed/committed spending. When this array is non-empty, "Left to spend" on Home and the pace of the month leave these categories out, and the month report lists them apart as "Fixed costs". That is useful because a rent payment landing on day 1 shouldn't read as "spending fast."
+- `hiddenPayees` — payee names left out of the entries (e.g. Actual's own "Starting Balance" bookkeeping entries). Defaults to `["Starting Balance"]` if the file is absent.
 
 ### `goals.json` — savings/debt goal cards
 
@@ -103,7 +103,7 @@ An array of goal cards. `target` and `funded` are **dollars**, not cents. `sourc
 - `"static"` — funded = the literal `funded` value you maintain by hand in this file.
 - `"account-paydown"` — funded = `target` minus the remaining balance of the named `account` (for debt-payoff goals; requires an `account` field with the account name).
 
-The whole Goals section hides if `goals.json` is absent or resolves to an empty array.
+Goals is not in the menu if `goals.json` is absent or empty. A goal whose category or account is not in Actual is left out.
 
 ### `networth.json` — manual assets for the net worth panel
 
