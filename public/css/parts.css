@@ -56,8 +56,8 @@
 .pick-box .icon { position: absolute; top: 50%; right: 14px; width: 14px; height: 14px; transform: translateY(-50%) rotate(90deg); color: var(--ink-3); pointer-events: none; }
 
 /* ── A month, and finding an entry ── */
-.month-bar { display: flex; align-items: center; min-height: 48px; margin: 0 -4px 0 -12px; }
-.month-name { min-width: 9em; font-weight: 600; text-align: center; }
+.month-bar { display: flex; flex-wrap: wrap; align-items: center; min-height: 48px; margin: 0 -4px 0 -12px; }
+.month-name { min-width: 8.25em; font-weight: 600; text-align: center; }
 .month-bar .btn { width: auto; min-height: 44px; margin-left: auto; padding: 0 8px; }
 .find-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0 calc(var(--pad) * -1) 8px; padding: 8px var(--pad); background: var(--page); }
 .found { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 4px; color: var(--ink-2); }

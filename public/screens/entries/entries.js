@@ -90,8 +90,8 @@ function groupSelect(data) {
 
 export function list(data) {
   const field = el('input', 'input');
-  Object.assign(field, { type: 'search', placeholder: 'Find an entry', value: param('q'), autocomplete: 'off', enterKeyHint: 'search' });
-  field.setAttribute('aria-label', 'Find an entry');
+  Object.assign(field, { type: 'search', placeholder: 'Find entry', value: param('q'), autocomplete: 'off', enterKeyHint: 'search' });
+  field.setAttribute('aria-label', 'Find entry');
   field.dataset.key = 'search';
   const box = el('div', 'results');
   box.append(...results(data));

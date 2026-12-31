@@ -3,7 +3,7 @@
 import { getJson } from './api.js';
 import { el } from './dom.js';
 import { icon } from './icons.js';
-import { MONTH_RE, canStep, monthLabel, monthName, shiftMonth } from './month-nav.js';
+import { MONTH_RE, canStep, monthLabel, shiftMonth } from './month-nav.js';
 import { button } from './parts.js';
 import { param, redraw, setParams } from './router.js';
 
@@ -83,6 +83,6 @@ export function monthBar(data, { last } = {}) {
   const name = el('p', 'month-name', monthLabel(month));
   name.setAttribute('role', 'status');
   bar.append(step(month, -1, bounds, pick), name, step(month, 1, bounds, pick));
-  if (month !== data.month) bar.append(button(`Back to ${monthName(data.month)}`, { kind: 'plain', key: 'month-now', onClick: () => pick(data.month) }));
+  if (month !== data.month) bar.append(button('This month', { kind: 'plain', key: 'month-now', onClick: () => pick(data.month) }));
   return bar;
 }
