@@ -125,6 +125,7 @@ body:has(.sheet[open]) { overflow: hidden; }
   .btn.is-plain { padding: 0; }
   #list .results > .btn { width: 100%; }
   .input { height: 44px; border-radius: 12px; }
+  .month-bar { margin-right: 4px; }
   .find-bar { top: -32px; margin-inline: -4px; padding-inline: 4px; }
 }
 @media (hover: hover) {
