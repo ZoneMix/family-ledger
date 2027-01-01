@@ -29,7 +29,7 @@ async function serve({ actual = {}, config = {} } = {}) {
   const calls = [];
   const stand = {
     sync: async () => {}, months: async () => ['2026-09', '2026-10', '2026-11'], month: async () => MONTH,
-    accounts: async () => [{ id: id(20), name: 'Checking', offbudget: false }, { id: id(21), name: 'Old', closed: true }], balanceOf: async () => 12300,
+    accounts: async () => [{ id: id(20), name: 'Checking', offbudget: false, balance: 12300 }, { id: id(21), name: 'Old', closed: true, balance: 0 }],
     recentEntries: async () => [rowOf(1)], entriesBetween: async () => [rowOf(1)], entriesInCategory: async () => [rowOf(1)],
     entry: async () => ({ id: id(101), amount: -1000, is_parent: false }),
     setCategory: async (...args) => { calls.push(['setCategory', ...args]); }, split: async (...args) => { calls.push(['split', ...args]); },

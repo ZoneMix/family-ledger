@@ -30,8 +30,7 @@ async function readBudget({ config, actual, snapshots, log, now }) {
   const today = dayIn(config.tz, now());
   const { month } = today;
   const budgetMonth = await actual.month(month);
-  const accounts = [];
-  for (const a of await actual.accounts()) accounts.push({ ...a, balance: await actual.balanceOf(a.id) });
+  const accounts = await actual.accounts();
   const savedAt = new Date().toISOString();
   return {
     config, today, budgetMonth, accounts,
