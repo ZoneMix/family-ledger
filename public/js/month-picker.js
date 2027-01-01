@@ -1,221 +1,88 @@
-/* ─────────────────────────────────────────────────────────────
-   The Family Ledger — month-picker.js
-   "Where It's Going" for any budget month: prev/next, a jump back
-   to this month, and Budgeted / Spent / To Budget for the month
-   shown. The current month renders from /api/budget; any other
-   month comes from GET /api/budget/month?month=YYYY-MM. The choice
-   lives in ?month= so pull-to-refresh keeps it.
-   ───────────────────────────────────────────────────────────── */
-
-import { el } from './util.js';
-import {
-  canStep, monthLabel, monthName, monthTense, parseMonthParam, shiftMonth,
-  toBudgetStatus, urlForMonth,
-} from './month-nav.js';
+// Which month Budget and Entries show. It lives in ?month=, so a reload keeps it. This
+// month comes with the page's own figures, any other from GET api/budget/month.
+import { getJson } from './api.js';
+import { el } from './dom.js';
+import { icon } from './icons.js';
+import { MONTH_RE, canStep, monthLabel, shiftMonth } from './month-nav.js';
+import { button } from './parts.js';
+import { param, redraw, setParams } from './router.js';
 
 const STALE_MS = 60 * 1000;
-const RETRY_MS = 15 * 1000;  // a month that never loaded is retried sooner
-const TENSE_NOTE = {
-  current: 'This month',
-  past: 'Past month',
-  future: 'Future month: budgets only, nothing spent yet',
-};
-// Spelled out (not built from the tone) so the dead-CSS audit can see them.
-const TONE_CLASS = {
-  over: 'month-summary__stat--over',
-  left: 'month-summary__stat--left',
-  even: '',
-};
+const RETRY_MS = 15 * 1000;   // a month that never loaded is retried sooner
 
-// null = follow the current month (it rolls over on its own at month end).
-let selected = parseMonthParam(window.location.search);
-// month -> { at, stamp, data?, error? }; stamp = the /api/budget updatedAt
-// it was fetched under, so a server refresh (an edit, a sync) refetches it.
-const views = new Map();
-const inFlight = new Set();
-// What the picker shows right now; read by its click handler.
-let shown = null;            // { month, currentMonth, rerender }
-
-function syncUrl(currentMonth) {
-  const next = urlForMonth(window.location.href, selected, currentMonth);
-  if (next !== window.location.href) window.history.replaceState(window.history.state, '', next);
-}
-
-// A 401 here only surfaces as an error line; the next /api/budget poll
-// sends a signed-out session to the login page.
-async function getMonthJson(month) {
-  const res = await fetch(`/api/budget/month?month=${encodeURIComponent(month)}`, {
-    cache: 'no-store',
-    headers: { 'Accept': 'application/json' },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `http ${res.status}`);
-  }
-  return res.json();
-}
-
-async function fetchView(month, stamp, onDone) {
-  if (inFlight.has(month)) return;
-  inFlight.add(month);
-  try {
-    const data = await getMonthJson(month);
-    views.set(month, { at: Date.now(), stamp, data });
-  } catch (err) {
-    console.warn(`budget month ${month} failed:`, err.message);
-    // A failed refetch keeps the numbers already on screen; the error only
-    // shows when there is nothing else to show.
-    const prev = views.get(month);
-    views.set(month, { at: Date.now(), stamp, data: prev && prev.data, error: err.message });
-  } finally {
-    inFlight.delete(month);
-  }
-  onDone();
-}
-
-function pick(next) {
-  if (!shown) return;
-  selected = next === shown.currentMonth ? null : next;
-  syncUrl(shown.currentMonth);
-  shown.rerender();
-}
-
-// Built once, then updated in place: focus stays on the button just used
-// and the live label only speaks when the month actually changes.
-function buildPicker(container) {
-  const button = (cls, step) => {
-    const b = el('button', cls);
-    b.type = 'button';
-    b.dataset.step = step;
-    return b;
-  };
-  const row = el('div', 'month-picker__row');
-  row.appendChild(button('month-picker__step month-picker__step--prev', '-1'));
-  const label = el('h3', 'month-picker__label');
-  label.tabIndex = -1;  // focus target after "jump", whose button then hides
-  row.appendChild(label);
-  row.appendChild(button('month-picker__step month-picker__step--next', '1'));
-  container.appendChild(row);
-  container.appendChild(el('p', 'month-picker__note'));
-  container.appendChild(button('month-picker__jump', 'jump'));
-  // Screen readers hear the month and its totals (or loading / failure) from
-  // here. Text is only replaced when it changes, so the 30 s poll is silent.
-  const live = el('p', 'month-picker__live');
-  live.setAttribute('role', 'status');
-  container.appendChild(live);
-
-  container.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-step]');
-    if (!b || !shown || b.getAttribute('aria-disabled') === 'true') return;
-    if (b.dataset.step === 'jump') {
-      pick(shown.currentMonth);
-      label.focus();
-      return;
+// A month's answer, kept a minute. The page is drawn again when it lands. A failed
+// second try keeps the figures already on screen.
+export function monthStore(pathOf) {
+  const kept = new Map();      // month -> { at, data?, error? }
+  const asked = new Set();
+  const ask = async (month) => {
+    if (asked.has(month)) return;
+    asked.add(month);
+    const old = kept.get(month)?.data;
+    try {
+      kept.set(month, { at: Date.now(), data: await getJson(pathOf(month)) });
+    } catch (err) {
+      console.warn(`${pathOf(month)} failed:`, err.message);
+      kept.set(month, { at: Date.now(), data: old, error: err.message });
+    } finally {
+      asked.delete(month);
     }
-    pick(shiftMonth(shown.month, Number(b.dataset.step)));
-  });
-  container.dataset.ready = 'yes';
+    // The same figures again: leave the page alone.
+    if (!old || JSON.stringify(old) !== JSON.stringify(kept.get(month).data)) redraw();
+  };
+  // { data, message }: message says why there is no data yet.
+  const read = (month) => {
+    const entry = kept.get(month);
+    if (!entry || Date.now() - entry.at > (entry.data ? STALE_MS : RETRY_MS)) ask(month);
+    if (entry?.data) return { data: entry.data, message: '' };
+    return { data: null, message: entry?.error ? `Could not load: ${entry.error}` : 'Loading' };
+  };
+  // What is kept still shows, and is asked for again at the next drawing.
+  read.expire = () => kept.forEach((entry, month) => kept.set(month, { ...entry, at: 0 }));
+  return read;
 }
 
-const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+export const pickedMonth = (data) => (MONTH_RE.test(param('month')) ? param('month') : data.month);
 
-function updateStep(btn, month, dir, bounds) {
+const budgetOf = monthStore(month => `api/budget/month?month=${encodeURIComponent(month)}`);
+export const forgetMonths = budgetOf.expire;
+
+// { month, isCurrent, isPast, totals, groups }, or a message instead of totals.
+export function monthView(data) {
+  const month = pickedMonth(data);
+  const base = { month, isCurrent: month === data.month, isPast: month < data.month };
+  if (base.isCurrent) return { ...base, totals: data.totals, groups: data.categoryGroups };
+  const { data: view, message } = budgetOf(month);
+  return view ? { ...base, totals: view.totals, groups: view.categoryGroups } : { ...base, groups: [], message };
+}
+
+function step(month, dir, bounds, pick) {
   const target = shiftMonth(month, dir);
-  const short = monthName(target).slice(0, 3);
-  setText(btn, dir < 0 ? `‹ ${short}` : `${short} ›`);
   const open = canStep(month, dir, bounds);
-  btn.setAttribute('aria-label',
-    `${dir < 0 ? 'Previous' : 'Next'} month, ${monthLabel(target)}${open ? '' : ', no budget that far'}`);
+  const b = el('button', 'icon-btn');
+  b.type = 'button';
+  b.dataset.key = dir < 0 ? 'month-prev' : 'month-next';
+  b.setAttribute('aria-label', `${dir < 0 ? 'Previous' : 'Next'} month, ${monthLabel(target)}${open ? '' : ', none'}`);
   // aria-disabled, not disabled: a disabled button drops keyboard focus.
-  btn.setAttribute('aria-disabled', open ? 'false' : 'true');
+  b.setAttribute('aria-disabled', open ? 'false' : 'true');
+  b.append(icon(dir < 0 ? 'back' : 'go'));
+  b.addEventListener('click', () => { if (open) pick(target); });
+  return b;
 }
 
-function announce(container, text) {
-  const live = container && container.querySelector('.month-picker__live');
-  if (live) setText(live, text);
-}
-
-function spokenTotals(month, totals, fmt) {
-  const status = toBudgetStatus(totals.toBudget);
-  return `${monthLabel(month)}: budgeted ${fmt(totals.budgeted)}, spent ${fmt(totals.spent)}, `
-    + `to budget ${status.sign}${fmt(Math.abs(totals.toBudget || 0))}, ${status.label}.`;
-}
-
-function updatePicker(container, { month, currentMonth, bounds }) {
-  if (!container.dataset.ready) buildPicker(container);
-  updateStep(container.querySelector('.month-picker__step--prev'), month, -1, bounds);
-  updateStep(container.querySelector('.month-picker__step--next'), month, 1, bounds);
-  setText(container.querySelector('.month-picker__label'), monthLabel(month));
-  const tense = monthTense(month, currentMonth);
-  const note = container.querySelector('.month-picker__note');
-  setText(note, TENSE_NOTE[tense]);
-  note.className = `month-picker__note month-picker__note--${tense}`;
-  const jump = container.querySelector('.month-picker__jump');
-  setText(jump, `Jump to this month (${monthName(currentMonth)})`);
-  jump.hidden = tense === 'current';
-}
-
-function stat(label, valueText, status) {
-  const cell = el('div', 'month-summary__stat');
-  if (status && TONE_CLASS[status.tone]) cell.classList.add(TONE_CLASS[status.tone]);
-  cell.appendChild(el('span', 'month-summary__label', label));
-  cell.appendChild(el('span', 'month-summary__value', valueText));
-  if (status) cell.appendChild(el('span', 'month-summary__status', status.label));
-  return cell;
-}
-
-// Amounts are integer cents; fmt() turns them into currency (and masks them
-// in privacy mode).
-function renderSummary(container, totals, fmt) {
-  if (!totals) {
-    container.replaceChildren();
-    return;
-  }
-  const status = toBudgetStatus(totals.toBudget);
-  container.replaceChildren(
-    stat('Budgeted', fmt(totals.budgeted)),
-    stat('Spent', fmt(totals.spent)),
-    stat('To Budget', `${status.sign}${fmt(Math.abs(totals.toBudget || 0))}`, status),
-  );
-}
-
-// Render the picker, the month summary and the category groups.
-// opts: { data: the /api/budget payload, fmt, renderGroups(groups),
-//         rerender(): run this again with the latest payload }
-export function renderMonthSection({ data, fmt, renderGroups, rerender }) {
-  const pickerEl = document.getElementById('month-picker');
-  const summaryEl = document.getElementById('month-summary');
-  const groupsEl = document.getElementById('groups-container');
-  const currentMonth = data.month;
-  if (selected === currentMonth) selected = null;
-  syncUrl(currentMonth);
-
-  const month = selected || currentMonth;
-  const view = month === currentMonth ? null : views.get(month);
-  const bounds = data.budgetBounds || (view && view.data && view.data.bounds) || null;
-  shown = { month, currentMonth, rerender };
-  if (pickerEl) updatePicker(pickerEl, { month, currentMonth, bounds });
-
-  if (month === currentMonth) {
-    if (summaryEl) renderSummary(summaryEl, data.totals, fmt);
-    announce(pickerEl, spokenTotals(month, data.totals, fmt));
-    renderGroups(data.categoryGroups || []);
-    return;
-  }
-  const maxAge = view && !view.data ? RETRY_MS : STALE_MS;
-  if (!view || view.stamp !== data.updatedAt || Date.now() - view.at > maxAge) {
-    fetchView(month, data.updatedAt, rerender);
-  }
-  if (view && view.data) {
-    if (summaryEl) renderSummary(summaryEl, view.data.totals, fmt);
-    announce(pickerEl, spokenTotals(month, view.data.totals, fmt));
-    renderGroups(view.data.categoryGroups || []);
-    return;
-  }
-  const message = view && view.error
-    ? `Could not load ${monthLabel(month)}: ${view.error}`
-    : `Loading ${monthLabel(month)}…`;
-  if (summaryEl) renderSummary(summaryEl, null, fmt);
-  announce(pickerEl, message);
-  groupsEl.replaceChildren(el('p', 'month-picker__message', message));
+// The month's name between its two arrows. last: how far ahead it goes, the end of the
+// budget when it is not given.
+export function monthBar(data, { last } = {}) {
+  const month = pickedMonth(data);
+  const bounds = data.budgetBounds && { ...data.budgetBounds, ...(last ? { last } : {}) };
+  const pick = (to) => {
+    setParams({ month: to === data.month ? null : to });
+    redraw();
+  };
+  const bar = el('div', 'month-bar');
+  const name = el('p', 'month-name', monthLabel(month));
+  name.setAttribute('role', 'status');
+  bar.append(step(month, -1, bounds, pick), name, step(month, 1, bounds, pick));
+  if (month !== data.month) bar.append(button('This month', { kind: 'plain', key: 'month-now', onClick: () => pick(data.month) }));
+  return bar;
 }

@@ -5,10 +5,10 @@
 set -euo pipefail
 
 CHECKS=(
-  "for f in server.js src/*.js public/js/*.js scripts/seed-demo.js scripts/dev/css-audit.mjs; do node --check \"\$f\" || exit 1; done"
+  "npm run lint:syntax"
   "npm test"
-  "node scripts/dev/css-audit.mjs"
-  "shellcheck setup.sh update.sh backup.sh seed-demo.sh"
+  "npm run lint:css"
+  "shellcheck setup.sh update.sh backup.sh seed-demo.sh scripts/dev/syntax-check.sh"
 )
 ZERO=0000000000000000000000000000000000000000
 

@@ -1,0 +1,133 @@
+/* What js/parts.js builds: the figure on the page, and what belongs together on a panel. */
+
+/* ── The lead ── */
+.lead { display: grid; gap: 4px; padding: 16px 4px var(--part); }
+.lead-name, .lead-under { color: var(--ink-2); }
+.lead-name { overflow-wrap: anywhere; }
+.figure { margin-left: -0.04em; font-size: var(--lead); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.035em; line-height: 1.1; }
+.title { font-size: var(--title); font-weight: 600; line-height: 1.25; }
+.lead > .meter { height: 8px; margin-top: 12px; border-radius: 4px; background: var(--surface); }
+
+/* ── A panel of rows ── */
+.part { margin-bottom: var(--part); }
+.part-h { padding: 0 4px 8px; color: var(--ink-2); font-size: 0.9375rem; font-weight: 600; }
+.day { display: flex; justify-content: space-between; gap: 16px; }
+.panel { overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+
+.row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--row); padding: 8px 16px; }
+.row + .row::before { content: ""; position: absolute; inset: 0 0 auto 16px; height: 1px; background: var(--line); }
+.row:has(> .chip) + .row::before { left: 64px; }
+.row:focus-visible { outline-offset: -2px; border-radius: var(--radius); }
+.chip { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-in); background: color-mix(in srgb, currentColor 13%, transparent); }
+.chip:has(.warn) { color: var(--orange) !important; }
+.row-main { flex: 1; min-width: 0; }
+.row-t, .row-s { display: block; }
+.row-t { overflow-wrap: anywhere; }
+.row-s { color: var(--ink-3); font-size: var(--small); font-variant-numeric: tabular-nums; }
+.row-end { flex: none; max-width: 56%; text-align: right; font-variant-numeric: tabular-nums; }
+.row-end .link { color: var(--blue); }
+.row > .go { width: 16px; height: 16px; color: var(--ink-3); }
+
+.meter { position: relative; display: flex; height: 4px; margin-top: 6px; overflow: hidden; border-radius: 2px; background: var(--sunken); }
+.meter > .meter-over { margin-left: 2px; background: var(--orange); }
+
+.note { padding: 0 4px var(--part); font-size: 0.9375rem; }
+
+/* ── Buttons and fields ── */
+.acts { display: grid; gap: 12px; margin-bottom: var(--part); }
+.acts:has(+ .acts) { margin-bottom: 0; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 56px; padding: 0 20px; border-radius: var(--radius); background: var(--surface); white-space: nowrap; }
+.btn.is-main { background: var(--blue); color: var(--surface); font-weight: 600; }
+.btn.is-plain { background: none; color: var(--blue); }
+.btn.is-back { justify-content: flex-start; width: auto; min-height: 48px; margin: -8px 0 0 -6px; padding: 0 16px 0 0; background: none; color: var(--blue); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.icon-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-in); color: var(--ink-2); }
+.icon-btn[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.banner .btn { width: auto; min-height: 44px; background: var(--sunken); }
+
+.input {
+  width: 100%; min-width: 0; height: 48px; padding: 0 16px;
+  border: 0; border-radius: var(--radius); background: var(--surface);
+  -webkit-appearance: none; appearance: none;
+}
+.input::placeholder { color: var(--ink-3); opacity: 1; }
+.pick-box { position: relative; display: block; min-width: 0; }
+.pick-box .input { padding-right: 36px; text-overflow: ellipsis; }
+.pick-box .icon { position: absolute; top: 50%; right: 14px; width: 14px; height: 14px; transform: translateY(-50%) rotate(90deg); color: var(--ink-3); pointer-events: none; }
+
+/* ── A month, and finding an entry ── */
+.month-bar { display: flex; flex-wrap: wrap; align-items: center; min-height: 48px; margin: 0 -4px 0 -12px; }
+.month-name { min-width: 8.25em; font-weight: 600; text-align: center; }
+.month-bar .btn { width: auto; min-height: 44px; margin-left: auto; padding: 0 8px; }
+.find-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin: 0 calc(var(--pad) * -1) 8px; padding: 8px var(--pad); background: var(--page); }
+.found { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 4px; color: var(--ink-2); }
+.found .btn { width: auto; min-height: 44px; padding: 0; }
+
+/* ── Covered until tapped: net worth ── */
+.cover { position: relative; cursor: pointer; }
+.cover::after { content: ""; position: absolute; inset: -12px; }
+.cover-value, .reveal-sensitive .cover-mask { display: none; }
+.reveal-sensitive .cover-value { display: inline; }
+
+/* ── Sheet: rises from the bottom on a phone, centered on a laptop ── */
+.sheet {
+  width: 100%; max-width: 520px; max-height: 88dvh; margin: auto auto 0; padding: 0 0 calc(8px + env(safe-area-inset-bottom));
+  border: 0; border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface); color: var(--ink);
+  overscroll-behavior: contain; scrollbar-width: thin;
+}
+.sheet::backdrop { background: var(--scrim); }
+.sheet[open] { animation: rise 160ms ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+.sheet-h { display: flex; align-items: center; padding: 8px 8px 0 16px; }
+.sheet-h h2 { flex: 1; font-weight: 600; }
+.sheet .input { background: var(--sunken); }
+.split-parts { display: grid; gap: 8px; padding: 8px 8px 8px 16px; }
+.split-line { display: grid; grid-template-columns: minmax(0, 1fr) 112px auto; align-items: center; gap: 8px; }
+.split-line .num { text-align: right; }
+.split-problem { padding: 0 16px 8px; }
+.split-foot { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+.split-foot .btn { width: auto; min-height: 48px; }
+.split-foot .btn.is-plain { padding: 0; }
+.split-foot .num { margin-left: auto; }
+body:has(.sheet[open]) { overflow: hidden; }
+
+/* ── While the first figures load: the shapes hold their room ── */
+.wait { height: 480px; border-radius: var(--radius); background: var(--surface); }
+.wait-lead { height: 96px; margin: 16px 0 24px; }
+
+@media (min-width: 700px) {
+  .sheet { margin: auto; border-radius: var(--radius); }
+}
+
+@media (min-width: 1000px) {
+  .lead { padding-top: 0; }
+  #open .lead { padding-bottom: 32px; }
+  .btn.is-back + .lead { padding-top: 8px; }
+  #open .lead > .meter { background: var(--sunken); }
+  .chip { width: 32px; height: 32px; }
+  .chip .icon { width: 18px; height: 18px; }
+  .row:has(> .chip) + .row::before { left: 60px; }
+  #list .row[aria-current] { background: var(--lit); }
+  #list .row[aria-current] :is(.row-s, .quiet), #list .row[aria-current] > .go { color: var(--ink-2); }
+
+  /* The open row stands on one large panel, so its own panels need no edge. */
+  #open .panel { overflow: visible; border-radius: 0; }
+  #open .panel > .row { padding-inline: 0; }
+  #open .part-h, #open .note, #open .lead { padding-inline: 0; }
+  #open .row + .row::before { left: 0; }
+  #open .row:has(> .chip) + .row::before { left: 44px; }
+  #open .part { margin-bottom: 32px; }
+
+  .acts { grid-auto-flow: column; justify-content: start; }
+  .btn { width: auto; min-height: 44px; border-radius: 12px; }
+  #open .btn:not(.is-main, .is-plain, .is-back) { background: var(--sunken); }
+  .btn.is-plain { padding: 0; }
+  #list .results > .btn { width: 100%; }
+  .input { height: 44px; border-radius: 12px; }
+  .month-bar { margin-right: 4px; }
+  .find-bar { top: -32px; margin-inline: -4px; padding-inline: 4px; }
+}
+@media (hover: hover) {
+  :is(a, button).row:hover .row-t, .btn.is-plain:hover, .icon-btn:not([aria-disabled="true"]):hover { color: var(--blue); }
+}

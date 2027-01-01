@@ -7,16 +7,14 @@ Thanks for taking a look. This is a small, purpose-built project — the bar for
 ```bash
 git clone https://github.com/ZoneMix/family-ledger.git
 cd family-ledger
-npm install
+npm run demo
 ```
 
-You'll need a running Actual Budget server to point the dashboard at. The easiest way is `./setup.sh`, which brings up `actual-server` in Docker and writes a `.env` for you. Once you have `.env` populated (`ACTUAL_SERVER_URL`, `ACTUAL_PASSWORD`, `ACTUAL_SYNC_ID`), you can iterate on the dashboard directly with:
+The demo runs the real page and the real routes on made-up data, with nothing but Node 22 or newer. It is enough for most work on the frontend. `npm run demo -- --date 2026-02-01` shows it on another day, and `--currency EUR --locale de-DE` in another currency.
 
-```bash
-npm start
-```
+For work on the connection to Actual you need `npm install` and a running Actual Budget server. The easiest way is `./setup.sh`, which brings up `actual-server` in Docker and writes a `.env` for you. Once you have `.env` populated (`ACTUAL_SERVER_URL`, `ACTUAL_PASSWORD`, `ACTUAL_SYNC_ID`), you can iterate on the dashboard directly with `npm start`.
 
-There's no build step for the frontend — `public/js/*.js` are loaded as native ES modules, so a browser refresh is all you need after an edit.
+There is no build step for the frontend. The browser loads `public/` as native ES modules, so a refresh is all you need after an edit. [docs/agents/architecture.md](docs/agents/architecture.md) says where things are. [docs/agents/design.md](docs/agents/design.md) says how they should look and read.
 
 ## Branch / PR Workflow
 
@@ -27,7 +25,7 @@ There's no build step for the frontend — `public/js/*.js` are loaded as native
 
 ## Code Style
 
-- **Small files.** `src/*.js` files stay in the 60-260 line range on purpose — one concern per file. If a change grows a file past ~300 lines, consider splitting it.
+- **Small files.** Most files stay under 150 lines on purpose, with one concern per file. If a change grows a file past ~300 lines, consider splitting it.
 - **Small functions.** Prefer several named helpers over one long function.
 - **Explicit error handling.** Every `catch` either logs with context or returns a meaningful HTTP error — never swallow silently.
 - **Cents vs. dollars.** The `/api/budget` payload is integer cents everywhere *except* `networth` and `goals`, which are dollars. Keep new fields consistent with whichever section they live in — see `CLAUDE.md` for the full breakdown.
@@ -41,10 +39,10 @@ There's no build step for the frontend — `public/js/*.js` are loaded as native
 
 Every PR runs:
 
-- `node --check` against `server.js`, `src/*.js`, `scripts/seed-demo.js`, `scripts/dev/css-audit.mjs`, and `public/js/month-*.js` (syntax validation)
-- `npm test` (`node --test` suites in `test/` for the pure modules; no `npm install` needed)
-- `node scripts/dev/css-audit.mjs` (fails if `styles.css` has a selector nothing in `public/` actually uses)
-- `shellcheck` against `setup.sh`, `update.sh`, `backup.sh`, `seed-demo.sh`
+- `npm run lint:syntax` (`node --check` on every JavaScript file)
+- `npm test` (the `node --test` suites in `test/`, the page rules in `scripts/dev/source-rules.js` among them; no `npm install` needed)
+- `npm run lint:css` (fails if `public/css/` has a class or property nothing uses)
+- `shellcheck` against the shell scripts
 - `docker build .` (the image has to build cleanly; nothing is pushed)
 
 All of these must pass before a PR can merge.

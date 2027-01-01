@@ -1,0 +1,64 @@
+/* What moves, and how: js/motion.js says when. Only transform and opacity, which the
+   graphics chip moves by itself. */
+:root { --glide: 320ms cubic-bezier(0.22, 0.9, 0.24, 1); --quick: 140ms ease-out; }
+
+/* A tap during a movement counts. */
+::view-transition { pointer-events: none; }
+
+#nav { view-transition-name: nav; }
+::view-transition-group(nav) { z-index: 2; }
+::view-transition-old(nav) { display: none; }
+::view-transition-new(nav) { animation: none; }
+
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+
+/* ── The figure changes in place, a digit at a time (js/roll.js) ── */
+.figure { position: relative; }
+.figure.is-rolling { color: transparent; }
+.roll { position: absolute; inset: 0 auto auto 0; color: var(--ink); white-space: nowrap; }
+.figure.warn > .roll { color: var(--orange); }
+.roll-c { position: relative; display: inline-block; overflow: clip; overflow-clip-margin: 2px; }
+.roll-c > span { display: inline-block; }
+.roll-was { position: absolute; inset: 0 auto auto 0; }
+
+/* ── Phone: a row opens from the right, Back returns it, and the figure stays on top ── */
+@media (max-width: 999px) {
+  #list > .lead > .figure { view-transition-name: figure; }
+  ::view-transition-group(figure) { z-index: 1; animation-duration: 320ms; animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1); }
+  ::view-transition-old(figure) { display: none; }
+  ::view-transition-new(figure) { animation: none; }
+  ::view-transition-old(figure):only-child { display: block; animation: leave 90ms ease-out both; }
+  ::view-transition-new(figure):only-child { animation: appear 220ms ease-out both; }
+  [data-way="in"]::view-transition-old(root) { animation: under-out var(--glide) both; }
+  [data-way="in"]::view-transition-new(root) { animation: over-in var(--glide) both; }
+  [data-way="out"]::view-transition-old(root) { z-index: 1; animation: over-out var(--glide) both; }
+  [data-way="out"]::view-transition-new(root) { animation: under-in var(--glide) both; }
+  [data-way="across"]::view-transition-old(root) { animation: none; }
+  [data-way="across"]::view-transition-new(root) { animation: appear var(--quick) both; }
+}
+
+/* ── Laptop: the menu and the list stay, what is opened comes up beside them ── */
+@media (min-width: 1000px) {
+  #open { view-transition-name: open; }
+  ::view-transition-old(root) { display: none; }
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(open) { animation: none; }
+  ::view-transition-new(open) { animation: settle 220ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+}
+
+/* ── A bar fills when its screen arrives ── */
+:is([data-arriving="all"] #main, [data-arriving="open"] #open) .meter > span { transform-origin: left; animation: fill 560ms cubic-bezier(0.22, 0.9, 0.24, 1) both; }
+
+/* ── A press is felt before the screen changes ── */
+.btn, .nav-i .icon, .row > .chip { transition: transform var(--quick); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.nav-i:active .icon, .row:active > .chip { transform: scale(0.88); }
+
+@keyframes over-in { from { transform: translateX(100%); } }
+@keyframes over-out { to { transform: translateX(100%); } }
+@keyframes under-out { to { transform: translateX(-24%); opacity: 0.6; } }
+@keyframes under-in { from { transform: translateX(-24%); opacity: 0.6; } }
+@keyframes leave { to { opacity: 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes settle { from { transform: translateY(10px); opacity: 0; } }
+@keyframes fill { from { transform: scaleX(0); } }

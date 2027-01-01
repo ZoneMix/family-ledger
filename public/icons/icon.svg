@@ -1,22 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="The Family Ledger">
-  <!-- Cream paper ground, almanac-masthead motif: double rules, ledger
-       entry lines, and the colophon asterism. Font-free so it renders
-       identically everywhere. -->
-  <rect width="512" height="512" rx="100" fill="#F5F1E8"/>
-
-  <!-- Top masthead double rule -->
-  <rect x="96" y="116" width="320" height="9" fill="#26231D"/>
-  <rect x="96" y="133" width="320" height="3" fill="#26231D"/>
-
-  <!-- Ledger entry lines -->
-  <rect x="128" y="196" width="256" height="7" rx="3.5" fill="#26231D"/>
-  <rect x="128" y="238" width="256" height="7" rx="3.5" fill="#26231D"/>
-  <rect x="128" y="280" width="168" height="7" rx="3.5" fill="#26231D"/>
-
-  <!-- Asterism -->
-  <path d="M256 322 L272 344 L256 366 L240 344 Z" fill="#26231D"/>
-
-  <!-- Bottom masthead double rule (mirrored) -->
-  <rect x="96" y="376" width="320" height="3" fill="#26231D"/>
-  <rect x="96" y="390" width="320" height="9" fill="#26231D"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Three budgets, each used so far, and the line of today. Full bleed, so a phone can
+       cut its own shape; the drawing stays inside the middle 80%. The PNGs come from
+       this file. -->
+  <path fill="#1b5a9e" d="M0 0h512v512H0z"/>
+  <path fill="#5385b9" d="M96 136h320v56H96zM96 228h320v56H96zM96 320h320v56H96z"/>
+  <path fill="#fff" d="M96 136h104v56H96zM96 228h272v56H96zM96 320h160v56H96z"/>
+  <path fill="#1b5a9e" d="M288 100h48v312h-48z"/>
+  <path fill="#fff" d="M302 100h20v312h-20z"/>
 </svg>

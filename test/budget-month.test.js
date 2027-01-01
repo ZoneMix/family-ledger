@@ -2,8 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MONTH_RE, buildMonthView, inBounds, monthBounds, monthTotals, registerBudgetMonth,
-  visibleCategoryGroups,
+  buildMonthView, inBounds, monthBounds, monthTotals, registerBudgetMonth, visibleCategoryGroups,
 } from '../src/budget-month.js';
 
 // Shaped like @actual-app/api getBudgetMonth(): integer cents, budgeted
@@ -36,15 +35,6 @@ const budgetMonth = ({ spent = 0, toBudget = -20000 } = {}) => ({
       categories: [{ id: 'c-pay', name: 'Paycheck', hidden: false, received: 400000 }],
     },
   ],
-});
-
-describe('MONTH_RE', () => {
-  it('accepts real months and rejects the rest', () => {
-    for (const ok of ['2026-01', '2026-10', '2026-12']) assert.ok(MONTH_RE.test(ok), ok);
-    for (const bad of ['2026-00', '2026-13', '2026-1', '26-10', '2026-10-01', '', '2026-1a']) {
-      assert.ok(!MONTH_RE.test(bad), bad);
-    }
-  });
 });
 
 describe('visibleCategoryGroups', () => {
@@ -125,15 +115,15 @@ describe('GET /api/budget/month', () => {
     const routes = {};
     const asked = [];
     const app = { get: (path, fn) => { routes[path] = fn; } };
-    const api = {
-      getBudgetMonths: async () => MONTHS,
-      getBudgetMonth: async (m) => {
+    const actual = {
+      months: async () => MONTHS,
+      month: async (m) => {
         asked.push(m);
         if (fail) throw new Error('boom');
         return budgetMonth();
       },
     };
-    registerBudgetMonth(app, { api, log: () => {}, isReady: () => ready, currentMonth: () => '2026-10' });
+    registerBudgetMonth(app, { actual, log: () => {}, isReady: () => ready, currentMonth: () => '2026-10' });
     const call = (query) => new Promise((resolve) => {
       const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } };
       routes['/api/budget/month']({ query }, res);

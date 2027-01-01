@@ -1,13 +1,13 @@
-// server.js — Family Ledger backend bootstrap.
-// Loads config, connects to Actual Budget, starts the refresh and
+// server.js: loads config, connects to Actual Budget, starts the refresh and
 // bank-sync loops, and serves the Express app. All real logic lives in
-// src/ — this file only wires the pieces together.
+// src/; this file only wires the pieces together.
 
 import { loadConfig } from './src/config.js';
-import { initActual, shutdownActual } from './src/actual.js';
+import { actual, initActual, shutdownActual } from './src/actual.js';
 import { createRefreshEngine } from './src/refresh.js';
 import { createBankSyncEngine } from './src/bank-sync.js';
 import { createApp } from './src/routes.js';
+import { openSnapshots } from './src/snapshots.js';
 
 const log = (...args) => console.log(new Date().toISOString(), ...args);
 
@@ -24,8 +24,8 @@ async function main() {
   await initActual(config);
   log('budget ready');
 
-  const refreshEngine = createRefreshEngine({ config, log });
-  const bankSyncEngine = createBankSyncEngine({ refreshEngine, log });
+  const refreshEngine = createRefreshEngine({ config, actual, snapshots: openSnapshots(config.stateDir, log), log });
+  const bankSyncEngine = createBankSyncEngine({ actual, refreshEngine, log });
 
   await refreshEngine.refresh();
   setInterval(() => refreshEngine.refresh(), config.refreshIntervalMs);
@@ -48,7 +48,7 @@ async function main() {
     log('auto bank sync disabled (AUTO_SYNC_INTERVAL_MS=0)');
   }
 
-  const app = createApp({ config, refreshEngine, bankSyncEngine, log });
+  const app = createApp({ config, actual, refreshEngine, bankSyncEngine, log });
   app.listen(config.port, '0.0.0.0', () => {
     log(`${config.appTitle} listening on :${config.port}`);
     log(`refresh interval: ${Math.round(config.refreshIntervalMs / 60000)} min`);
