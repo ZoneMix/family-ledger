@@ -138,10 +138,30 @@ function requireSecret(name, hint) {
   return value;
 }
 
-export function loadConfig() {
+// Where the budget comes from: the REST API when it has an address, else Actual itself.
+function loadConnection() {
+  const url = process.env.ACTUAL_API_URL;
+  if (url) {
+    if (!/^https?:$/.test(URL.parse(url)?.protocol)) {
+      console.error('ACTUAL_API_URL must be an address such as http://localhost:3000');
+      process.exit(1);
+    }
+    const key = requireSecret('ACTUAL_API_TOKEN', 'ACTUAL_API_URL needs the token of the REST API');
+    return { actualApiUrl: url.replace(/\/+$/, ''), actualApiToken: key };
+  }
   const setupHint = 'run ./setup.sh or edit .env';
   const actualPassword = requireSecret('ACTUAL_PASSWORD', setupHint);
-  const actualSyncId = requireEnv('ACTUAL_SYNC_ID', setupHint);
+  return {
+    actualPassword,
+    actualSyncId: requireEnv('ACTUAL_SYNC_ID', setupHint),
+    actualServerUrl: process.env.ACTUAL_SERVER_URL,
+    actualFilePassword: readSecret('ACTUAL_FILE_PASSWORD'),
+    actualDataDir: process.env.ACTUAL_DATA_DIR || DEFAULT_ACTUAL_DATA_DIR,
+  };
+}
+
+export function loadConfig() {
+  const connection = loadConnection();
 
   let refreshIntervalMs = parseIntEnv('REFRESH_INTERVAL_MS', DEFAULT_REFRESH_MS);
   if (refreshIntervalMs < MIN_REFRESH_MS) {
@@ -153,15 +173,11 @@ export function loadConfig() {
   checkDashboardPasswordLength(dashboardPassword);
 
   return {
+    ...connection,
     port: parseIntEnv('PORT', DEFAULT_PORT),
     refreshIntervalMs,
     autoSyncIntervalMs: parseIntEnv('AUTO_SYNC_INTERVAL_MS', DEFAULT_AUTO_SYNC_MS),
     tz: process.env.TZ || DEFAULT_TZ,
-    actualDataDir: process.env.ACTUAL_DATA_DIR || DEFAULT_ACTUAL_DATA_DIR,
-    actualServerUrl: process.env.ACTUAL_SERVER_URL,
-    actualPassword,
-    actualFilePassword: readSecret('ACTUAL_FILE_PASSWORD'),
-    actualSyncId,
     stateDir: process.env.STATE_DIR || DEFAULT_STATE_DIR,
     appTitle: process.env.APP_TITLE || DEFAULT_APP_TITLE,
     currency: process.env.CURRENCY || DEFAULT_CURRENCY,

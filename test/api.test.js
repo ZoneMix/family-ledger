@@ -62,6 +62,26 @@ describe('GET /api/budget', () => {
     assert.equal((await ask('GET', '/api/budget')).status, 200);
   });
 
+  it('reads once more when it is asked to during a refresh', async () => {
+    let amount = -1000;
+    let reads = 0;
+    const { ask, refreshEngine } = await serve({ actual: {
+      recentEntries: async () => {
+        reads += 1;
+        const rows = [rowOf(1, { amount })];
+        if (reads === 1) {
+          amount = -2500;
+          refreshEngine.refresh();
+          refreshEngine.refresh();
+        }
+        return rows;
+      },
+    } });
+    await refreshEngine.refresh();
+    assert.equal((await ask('GET', '/api/budget')).body.recentTransactions[0].amount, -2500);
+    assert.deepEqual([reads, refreshEngine.isRefreshing()], [2, false]);
+  });
+
   it('is in cents, without closed accounts, and with the settings of the household', async () => {
     const { ask } = await served();
     const { body } = await ask('GET', '/api/budget');

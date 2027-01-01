@@ -18,7 +18,7 @@ Self-hosted family budget PWA sitting in front of Actual Budget (`Node 22 + Expr
 - **Single env entry point**: Only `src/config.js` reads `process.env`. `READ_ONLY=true` (`src/read-only.js`) blocks sync, recategorize, and split routes in both UI and API.
 - **No budget's names in code**: Group, category, payee and account names differ in every household. `public/js/groups.js` matches common words and nothing may depend on a particular name.
 - **Any currency**: Only `public/js/format.js` writes money, from `CURRENCY` and `LOCALE`.
-- **The demo follows the server**: It runs `src/api.js` itself, so keep that file and its imports free of Express and Node, and give `demo/book.js` every method `src/actual.js` gains.
+- **The demo follows the server**: It runs `src/api.js` itself, so keep that file and its imports free of Express and Node, and give `demo/book.js` and `src/actual-rest.js` every method `src/actual.js` gains.
 - **Shell hygiene**: Avoid heredocs (`<<`) in shell scripts and commands (`CONTRIBUTING.md`).
 
 ## Verification

@@ -29,9 +29,20 @@ A few more variables exist for advanced/internal use and are set automatically i
 
 `backup.sh` (run on the host, not inside a container) also reads `KEEP` from the shell environment — not `.env` — to override how many backups it keeps: `KEEP=30 ./backup.sh` keeps the newest 30 instead of the default 14.
 
+### Through the REST API
+
+If you already run [actual-budget-rest-api](https://github.com/ZoneMix/actual-budget-rest-api) 3 or newer, the dashboard can use it instead of its own connection to Actual. Most people don't need this. It suits a household whose budget other programs change too: the server reads a change within seconds instead of at the next refresh, and it no longer keeps a copy of the budget, so it takes less memory.
+
+| Variable | Description |
+|---|---|
+| `ACTUAL_API_URL` | Address of the REST API, such as `http://rest-api:3000`. Setting it turns this on. |
+| `ACTUAL_API_TOKEN` | Its `API_TOKEN`. With `READ_ONLY=true`, its `API_READ_TOKEN` is enough. |
+
+`ACTUAL_PASSWORD`, `ACTUAL_SYNC_ID`, `ACTUAL_SERVER_URL` and `ACTUAL_FILE_PASSWORD` are then not needed here, because the REST API has them. Use `https` for any address that leaves your machine. Remove `ACTUAL_API_URL` to go back.
+
 ### Secret files
 
-Every secret variable — `ACTUAL_PASSWORD`, `DASHBOARD_PASSWORD`, and `ACTUAL_FILE_PASSWORD` — also accepts a `<NAME>_FILE` path instead of the value itself (e.g. `ACTUAL_PASSWORD_FILE=/run/secrets/actual_password`), the Docker secrets convention. The direct variable wins if both are set. See the commented-out example in `docker-compose.yml`. `scripts/seed-demo.js` is the one exception: it reads `ACTUAL_PASSWORD` (and `ACTUAL_FILE_PASSWORD`) directly from the environment with no `_FILE` support, so a Docker-secrets install needs to export the plain variable for the seeder to work.
+Every secret variable — `ACTUAL_PASSWORD`, `DASHBOARD_PASSWORD`, `ACTUAL_API_TOKEN`, and `ACTUAL_FILE_PASSWORD` — also accepts a `<NAME>_FILE` path instead of the value itself (e.g. `ACTUAL_PASSWORD_FILE=/run/secrets/actual_password`), the Docker secrets convention. The direct variable wins if both are set. See the commented-out example in `docker-compose.yml`. `scripts/seed-demo.js` is the one exception: it reads `ACTUAL_PASSWORD` (and `ACTUAL_FILE_PASSWORD`) directly from the environment with no `_FILE` support, so a Docker-secrets install needs to export the plain variable for the seeder to work.
 
 ### `DASHBOARD_PASSWORD` behavior
 

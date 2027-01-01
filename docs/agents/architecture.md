@@ -5,7 +5,8 @@
 `server.js` loads the configuration, connects to Actual Budget, starts the refresh and bank sync intervals, serves the Express app and shuts down cleanly.
 
 - `src/config.js`: the only reader of `process.env`, and of the optional `config.json`, `goals.json` and `networth.json`.
-- `src/actual.js`: the connection to Actual and every query, over `@actual-app/api`. Nothing else talks to Actual.
+- `src/actual.js`: the connection to Actual, over `@actual-app/api`. `src/actual-rest.js` is the other one, over the REST API, used when `ACTUAL_API_URL` is set. `connect(config)` of either answers `{ actual, close }`, and `actual` has the same methods in both. Nothing else talks to Actual.
+- `src/queries.js`: every query, as plain data for both connections. Actual applies only the first operator of a condition, so each one gets a condition of its own.
 - `src/refresh.js`: builds the cached `/api/budget` answer from `src/payload.js` (totals, pace, entries, expected income) and `src/networth.js` (net worth, goals).
 - `src/snapshots.js`: 1 net worth figure a month, in `state/networth-snapshots.json`.
 - `src/bank-sync.js`: asks the banks, 1 account at a time, and records which one failed.
@@ -53,6 +54,6 @@ Vanilla ES modules, loaded by the browser as they are. There is no build step an
 `npm run demo` serves the app on made-up data and `npm run demo:build` writes the same demo as static files.
 
 - `demo/household.js` and `demo/spending.js` are the invented household, dated from today. `demo/envelopes.js` carries its envelopes from month to month as Actual does.
-- `demo/book.js` keeps it in memory and has the same methods as `src/actual.js`. A new method there needs one here.
+- `demo/book.js` keeps it in memory and has the same methods as `src/actual.js` and `src/actual-rest.js`. A new method needs one in all 3.
 - `demo/answers.js` runs `src/api.js` over that book with `demo/router.js` in place of Express, so the demo cannot drift from the server's answers.
 - `demo/serve.js` is the small local server. `demo/build.js` copies `public/` and the modules the demo needs, and puts `demo/transport.js` in place of `js/transport.js`, so the page answers itself.

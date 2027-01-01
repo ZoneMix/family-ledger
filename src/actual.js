@@ -1,26 +1,10 @@
-// src/actual.js: the only module that talks to @actual-app/api. The rest of the server
-// takes `actual` as an argument, so the demo can hand it a budget kept in memory
-// (demo/book.js has the same methods).
+// src/actual.js: the connection to Actual, over @actual-app/api. It keeps a copy of the
+// budget in this process. actual-rest.js is the other one. The rest of the server takes
+// `actual` as an argument, so the demo can hand it a budget kept in memory (demo/book.js has
+// the same methods).
 
 import api from '@actual-app/api';
 import * as queries from './queries.js';
-
-export async function initActual(config) {
-  await api.init({
-    dataDir: config.actualDataDir,
-    serverURL: config.actualServerUrl,
-    password: config.actualPassword,
-  });
-  await api.downloadBudget(config.actualSyncId, config.actualFilePassword ? { password: config.actualFilePassword } : undefined);
-}
-
-export async function shutdownActual() {
-  try {
-    await api.shutdown();
-  } catch {
-    // best-effort on process exit: nothing left to recover into
-  }
-}
 
 const built = ({ table, options = {}, filter = {}, select, groupBy, orderBy, limit }) => {
   let query = api.q(table).options(options).filter(filter).select(select);
@@ -30,7 +14,7 @@ const built = ({ table, options = {}, filter = {}, select, groupBy, orderBy, lim
 };
 const rowsOf = async (query) => (await api.runQuery(built(query))).data || [];
 
-export const actual = {
+const actual = {
   sync: () => api.sync(),
   months: () => api.getBudgetMonths(),
   month: (month) => api.getBudgetMonth(month),
@@ -50,3 +34,22 @@ export const actual = {
   },
   syncBank: (accountId) => api.runBankSync({ accountId }),
 };
+
+export async function connect(config) {
+  await api.init({
+    dataDir: config.actualDataDir,
+    serverURL: config.actualServerUrl,
+    password: config.actualPassword,
+  });
+  await api.downloadBudget(config.actualSyncId, config.actualFilePassword ? { password: config.actualFilePassword } : undefined);
+  return {
+    actual,
+    async close() {
+      try {
+        await api.shutdown();
+      } catch {
+        // best-effort on process exit: nothing left to recover into
+      }
+    },
+  };
+}
