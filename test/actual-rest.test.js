@@ -2,47 +2,19 @@
 // src/actual-rest.js.
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { connect } from '../src/actual-rest.js';
+import { SNAPSHOT, serveApi, until } from './rest-api.js';
 
-const SNAPSHOT = {
-  month: '2026-10', months: ['2026-09', '2026-10'], budget: { month: '2026-10', toBudget: 40000 },
-  accounts: [{ id: 'a1', name: 'Checking', balance: 12300 }],
-  transactions: [{ id: 't1', date: '2026-10-04' }], recent: [{ id: 't1' }, { id: 't0' }],
-};
 const open = [];
 afterEach(async () => { for (const close of open.splice(0)) await close(); });
 
-// answers: { 'GET /v2/budgets/2026-09': (req, res, body) => … }, next to the snapshot.
-async function api(answers = {}) {
-  const asked = [];
-  const state = { etag: '"1"', isCurrent: true, listeners: [] };
-  const server = createServer(async (req, res) => {
-    let text = '';
-    for await (const chunk of req) text += chunk;
-    const body = text && JSON.parse(text);
-    const json = (status, value) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
-    const name = `${req.method} ${req.url}`;
-    const isKnown = name === 'GET /v2/snapshot' && req.headers['if-none-match'] === state.etag;
-    asked.push({ name, body, isKnown, auth: req.headers.authorization });
-    if (answers[name]) return answers[name](json, body);
-    if (name === 'GET /v2/snapshot/events') {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream' }).write('event: change\ndata: {}\n\n');
-      return state.listeners.push(res);
-    }
-    if (name !== 'GET /v2/snapshot') return json(404, { error: 'not found' });
-    res.setHeader('ETag', state.etag).setHeader('X-Snapshot-Current', String(state.isCurrent));
-    return isKnown ? res.writeHead(304).end() : json(200, SNAPSHOT);
-  });
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  open.push(() => { server.closeAllConnections(); server.close(); });
-  const connection = await connect({ actualApiUrl: `http://127.0.0.1:${server.address().port}`, actualApiToken: 'made-up' }, { againMs: 5 });
+async function api(answers) {
+  const served = await serveApi(answers);
+  open.push(served.close);
+  const connection = await connect({ actualApiUrl: served.url, actualApiToken: 'made-up' }, { againMs: 5 });
   open.unshift(connection.close);
-  return { ...connection, asked, state, names: () => asked.map(a => a.name) };
+  return { ...connection, ...served };
 }
-const until = async (test) => { while (!test()) await new Promise(next => setTimeout(next, 2)); };
 
 describe('reading through the REST API', () => {
   it('draws this month from 1 answer, sent once', async () => {
@@ -74,7 +46,9 @@ describe('reading through the REST API', () => {
   it('does not take figures from before an outage for new ones', async () => {
     const { actual, state } = await api();
     await actual.sync();
-    state.isCurrent = false;
+    state.current = 'checking';
+    await actual.sync();
+    state.current = 'false';
     await assert.rejects(actual.sync(), /cannot reach the Actual server/);
   });
 });
@@ -97,6 +71,20 @@ describe('changing through the REST API', () => {
     await assert.rejects((await answered(503)).actual.setCategory('t1', null), /answered 503: busy/);
     await assert.rejects(api({ 'GET /v2/snapshot': (json) => json(401, {}) }), /refused ACTUAL_API_TOKEN/);
     await assert.rejects(connect({ actualApiUrl: 'http://127.0.0.1:1', actualApiToken: 'made-up' }), /REST API did not answer/);
+  });
+});
+
+describe('an answer from somewhere else', () => {
+  it('does not count a sign-in page as a saved change', async () => {
+    const elsewhere = await serveApi({ 'GET /login': (json) => json(200, {}), 'POST /login': (json) => json(200, {}) });
+    open.push(elsewhere.close);
+    for (const status of [302, 303, 307]) {
+      const { actual } = await api({
+        'PUT /v2/transactions/t1': (_json, _body, res) => res.writeHead(status, { Location: `${elsewhere.url}/login` }).end(),
+      });
+      await assert.rejects(actual.setCategory('t1', null), /redirect/);
+    }
+    assert.deepEqual(elsewhere.asked, []);
   });
 });
 

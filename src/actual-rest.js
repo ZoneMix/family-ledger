@@ -26,9 +26,11 @@ function client({ actualApiUrl, actualApiToken }) {
     const res = await fetch(`${actualApiUrl}/v2/${path}`, {
       method,
       signal,
+      // Followed, a proxy's sign-in page would count as a saved change.
+      redirect: 'error',
       headers: { Authorization: `Bearer ${actualApiToken}`, ...(body && { 'Content-Type': 'application/json' }), ...headers },
       body: body && JSON.stringify(body),
-    }).catch((err) => { throw new Error(`the REST API did not answer: ${err.cause?.code ?? err.message}`); });
+    }).catch((err) => { throw new Error(`the REST API did not answer: ${err.cause?.code ?? err.cause?.message ?? err.message}`); });
     if (res.ok || res.status === 304) return res;
     const said = await res.json().then(answer => answer.error, () => '');
     throw new Error(WHY[res.status] ?? `the REST API answered ${res.status}${said ? `: ${said}` : ''}`);

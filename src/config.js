@@ -142,11 +142,16 @@ function requireSecret(name, hint) {
 function loadConnection() {
   const url = process.env.ACTUAL_API_URL;
   if (url) {
-    if (!/^https?:$/.test(URL.parse(url)?.protocol)) {
-      console.error('ACTUAL_API_URL must be an address such as http://localhost:3000');
+    const { protocol, username, password: inUrl } = URL.parse(url) ?? {};
+    if (!/^https?:$/.test(protocol) || username || inUrl) {
+      console.error('ACTUAL_API_URL must be an address such as http://localhost:3000, without a sign-in');
       process.exit(1);
     }
     const key = requireSecret('ACTUAL_API_TOKEN', 'ACTUAL_API_URL needs the token of the REST API');
+    if (!/^[\x21-\x7e]+$/.test(key)) {
+      console.error('ACTUAL_API_TOKEN must be 1 line, without spaces');
+      process.exit(1);
+    }
     return { actualApiUrl: url.replace(/\/+$/, ''), actualApiToken: key };
   }
   const setupHint = 'run ./setup.sh or edit .env';
