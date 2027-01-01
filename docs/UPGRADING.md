@@ -72,7 +72,7 @@ If you didn't take a backup before upgrading, your only recourse is Actual's own
 
 The page is new and everything behind it stays. Your budget, `.env`, `config.json`, `goals.json`,
 `networth.json` and the net worth history work as they are, and both Actual versions stay at 26.9.0.
-See [CHANGELOG.md](../CHANGELOG.md#200---2026-12-30) for the full list of changes.
+See [CHANGELOG.md](../CHANGELOG.md#200---2027-01-01) for the full list of changes.
 
 1. **Back up first:** `./backup.sh`.
 2. Run `./update.sh`, which pulls the new version and rebuilds the dashboard.

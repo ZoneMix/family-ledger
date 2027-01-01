@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [2.0.0] - 2026-12-30
+## [2.0.0] - 2027-01-01
 
 A new app on the same budget. Your data, `.env` and the 3 optional JSON files stay as they are. See
 [docs/UPGRADING.md](docs/UPGRADING.md#110--200) for the upgrade steps and where things moved.
