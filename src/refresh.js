@@ -30,8 +30,7 @@ async function readBudget({ config, actual, snapshots, log, now }) {
   const today = dayIn(config.tz, now());
   const { month } = today;
   const budgetMonth = await actual.month(month);
-  const accounts = [];
-  for (const a of await actual.accounts()) accounts.push({ ...a, balance: await actual.balanceOf(a.id) });
+  const accounts = await actual.accounts();
   const savedAt = new Date().toISOString();
   return {
     config, today, budgetMonth, accounts,
@@ -48,13 +47,12 @@ async function readBudget({ config, actual, snapshots, log, now }) {
 // now() is the day the budget is read for.
 export function createRefreshEngine({ config, actual, snapshots, log, now = () => new Date() }) {
   let cache = null;
-  let refreshing = false;
+  let running = null;
+  let isAskedAgain = false;
   let lastError = null;
   let bankSync = NEVER_SYNCED;
 
-  async function refresh() {
-    if (refreshing) return;
-    refreshing = true;
+  async function readOnce() {
     const started = Date.now();
     try {
       log('refresh started');
@@ -66,15 +64,28 @@ export function createRefreshEngine({ config, actual, snapshots, log, now = () =
     } catch (err) {
       lastError = err.message;
       log('refresh FAILED:', err.message);
-    } finally {
-      refreshing = false;
     }
+  }
+
+  async function readUntilSettled() {
+    do {
+      isAskedAgain = false;
+      await readOnce();
+    } while (isAskedAgain);
+    running = null;
+  }
+
+  // Asked for during a refresh, it reads once more: what changed may have been read already.
+  function refresh() {
+    if (running) isAskedAgain = true;
+    else running = readUntilSettled();
+    return running;
   }
 
   return {
     refresh,
     getCache: () => cache,
-    isRefreshing: () => refreshing,
+    isRefreshing: () => running !== null,
     getLastError: () => lastError,
     getBankSyncTelemetry: () => bankSync,
     setBankSyncTelemetry: (telemetry) => { bankSync = telemetry; },

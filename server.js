@@ -3,13 +3,19 @@
 // src/; this file only wires the pieces together.
 
 import { loadConfig } from './src/config.js';
-import { actual, initActual, shutdownActual } from './src/actual.js';
 import { createRefreshEngine } from './src/refresh.js';
 import { createBankSyncEngine } from './src/bank-sync.js';
 import { createApp } from './src/routes.js';
 import { openSnapshots } from './src/snapshots.js';
 
 const log = (...args) => console.log(new Date().toISOString(), ...args);
+
+// Only the connection in use is loaded: @actual-app/api is most of this server's memory.
+const connectTo = async (config) => {
+  const { connect } = await import(config.actualApiUrl ? './src/actual-rest.js' : './src/actual.js');
+  return connect(config, { log });
+};
+let connection = null;
 
 async function main() {
   const config = loadConfig();
@@ -20,8 +26,9 @@ async function main() {
     console.warn('(READ_ONLY=true limits the damage but does not add authentication.)');
   }
 
-  log('initializing @actual-app/api');
-  await initActual(config);
+  log(config.actualApiUrl ? 'connecting to the REST API' : 'initializing @actual-app/api');
+  connection = await connectTo(config);
+  const { actual } = connection;
   log('budget ready');
 
   const refreshEngine = createRefreshEngine({ config, actual, snapshots: openSnapshots(config.stateDir, log), log });
@@ -29,6 +36,7 @@ async function main() {
 
   await refreshEngine.refresh();
   setInterval(() => refreshEngine.refresh(), config.refreshIntervalMs);
+  connection.onChange?.(() => refreshEngine.refresh());
 
   log(config.readOnly ? 'mode: READ-ONLY (sync, recategorize, split disabled)' : 'mode: read-write');
 
@@ -64,6 +72,9 @@ async function main() {
 const FATAL_RETRY_DELAY_MS = 30000;
 
 function startupHint(message) {
+  if (/REST API|ACTUAL_API/.test(message)) {
+    return 'Check ACTUAL_API_URL and ACTUAL_API_TOKEN in .env. The token is API_TOKEN or API_READ_TOKEN of the REST API.';
+  }
   if (/encrypt|decrypt|invalid.?key|wrong.?password.*file/i.test(message)) {
     return 'This budget file is end-to-end encrypted. Set ACTUAL_FILE_PASSWORD (or ACTUAL_FILE_PASSWORD_FILE) in .env to the encryption password you chose in Actual.';
   }
@@ -92,7 +103,7 @@ main().catch(err => {
 
 const shutdown = async (sig) => {
   log(`${sig} received, shutting down`);
-  await shutdownActual();
+  await connection?.close();
   process.exit(0);
 };
 process.on('SIGTERM', () => shutdown('SIGTERM'));

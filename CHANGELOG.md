@@ -36,6 +36,9 @@ A new app on the same budget. Your data, `.env` and the 3 optional JSON files st
   `GET /api/categories/:id/activity?month=YYYY-MM`.
 - `/api/budget` has 2 new keys, `pace` (spending by day and group) and `app.demo`. Nothing was
   renamed or removed.
+- The dashboard can read and change the budget through actual-budget-rest-api 3 instead of connecting
+  to Actual itself. Set `ACTUAL_API_URL` and `ACTUAL_API_TOKEN`. The direct connection stays the
+  default. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md#through-the-rest-api).
 - Amounts, hidden amounts and the split form follow any `CURRENCY` and `LOCALE`, including signs
   after the number, decimal commas and other digits.
 - The figure at the top changes digit by digit when it changes, and screens slide on a phone.
@@ -45,6 +48,9 @@ A new app on the same budget. Your data, `.env` and the 3 optional JSON files st
 
 ### Fixed
 
+- The entries of an earlier month, a category's history and the expected income no longer count what
+  came after the month.
+- A change that arrives while the figures are being read is no longer left for the next refresh.
 - The service worker stores every file of the page, and an update that changes any file reaches every
   phone without a version number to remember.
 

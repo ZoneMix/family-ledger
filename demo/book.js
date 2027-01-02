@@ -61,6 +61,8 @@ export function openBook(house) {
   const replace = (id, change) => { entries = entries.flatMap(e => (e.id === id ? change(e) : [e])); };
   const counted = () => entries.filter(e => !e.is_parent && !accountNamed(e.account).offbudget);
 
+  const balanceOf = ({ name }) => entries.filter(e => !e.is_child && e.account === name).reduce((sum, e) => sum + e.amount, 0);
+
   return {
     sync: async () => {},
     months: async () => months,
@@ -68,8 +70,7 @@ export function openBook(house) {
       if (!months.includes(month)) throw new Error(`No budget exists for month: ${month}`);
       return budgetMonth({ groups, rows: counted(), budgets, months }, month);
     },
-    accounts: async () => accounts,
-    balanceOf: async (id) => entries.filter(e => !e.is_child && accountNamed(e.account).id === id).reduce((sum, e) => sum + e.amount, 0),
+    accounts: async () => accounts.map(a => ({ ...a, balance: balanceOf(a) })),
     recentEntries: async (limit) => rows(() => true).slice(0, limit),
     entriesBetween: async (start, end) => rows(e => e.date >= start && e.date <= end),
     entriesInCategory: async (category, start, end) => rows(e => !e.is_parent && e.category === category && e.date >= start && e.date <= end),
